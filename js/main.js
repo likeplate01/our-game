@@ -384,6 +384,7 @@ let seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 214748364
   for (let i = 0; i < 2600; i++) { g.fillStyle = ['#434e39', '#333c2d', '#4b563c', '#2e3629'][rnd() * 4 | 0]; g.globalAlpha = 0.5; const s = 4 + rnd() * 26; g.beginPath(); g.ellipse(rnd() * w, rnd() * h, s, s * 0.6, rnd() * 3, 0, TAU); g.fill(); }
   g.globalAlpha = 1; g.strokeStyle = '#56633f'; g.lineWidth = 1.5;
   for (let i = 0; i < 2600; i++) { const x = rnd() * w, y = rnd() * h; g.beginPath(); g.moveTo(x, y); g.lineTo(x + rnd() * 6 - 3, y - 5 - rnd() * 5); g.stroke(); }
+  for (const a of MAP.areas || []) area(g, a);
   g.fillStyle = '#6b6a62'; g.fillRect(0, h / 2 - rw / 2 - 22, w, rw + 44); g.fillRect(w / 2 - rw / 2 - 22, 0, rw + 44, h);
   g.strokeStyle = 'rgba(0,0,0,.22)'; g.lineWidth = 2;
   for (let x = 0; x < w; x += 46) { g.beginPath(); g.moveTo(x, h / 2 - rw / 2 - 22); g.lineTo(x, h / 2 + rw / 2 + 22); g.stroke(); }
@@ -400,6 +401,24 @@ let seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 214748364
   for (const o of OBS) { g.fillStyle = 'rgba(0,0,0,.35)'; if (o.kind === 'tree') { g.beginPath(); g.arc(o.x + o.w / 2 + 12, o.y + o.h / 2 + 14, o.w * 0.85, 0, TAU); g.fill(); } else g.fillRect(o.x + 7, o.y + 9, o.w, o.h); prop(g, o); }
   gx.drawImage(base, 0, 0);
 })();
+// Optional MAP.areas: { x, y, w, h, kind: 'asphalt' | 'floor' | 'path' }. Asphalt can also take bays: true for parking lines.
+function area(g, a) {
+  g.save(); g.beginPath(); g.rect(a.x, a.y, a.w, a.h); g.clip(); const n = a.w * a.h / 260;
+  if (a.kind === 'asphalt') {
+    g.fillStyle = '#44464a'; g.fillRect(a.x, a.y, a.w, a.h);
+    for (let i = 0; i < n; i++) { g.fillStyle = rnd() < 0.5 ? 'rgba(255,255,255,.05)' : 'rgba(0,0,0,.17)'; g.fillRect(a.x + rnd() * a.w, a.y + rnd() * a.h, 2 + rnd() * 2, 2 + rnd() * 2); }
+    if (a.bays) { g.fillStyle = 'rgba(222,218,202,.4)'; for (let x = a.x + 20; x < a.x + a.w - 10; x += 92) { g.fillRect(x, a.y + 10, 4, 120); g.fillRect(x, a.y + a.h - 130, 4, 120); } }
+    for (let i = 0; i < 5; i++) { g.fillStyle = 'rgba(0,0,0,.18)'; g.beginPath(); g.ellipse(a.x + rnd() * a.w, a.y + rnd() * a.h, 14 + rnd() * 24, 9 + rnd() * 14, rnd() * 3, 0, TAU); g.fill(); }
+  } else if (a.kind === 'floor') {
+    g.fillStyle = '#6a5138'; g.fillRect(a.x, a.y, a.w, a.h);
+    for (let y = a.y, r = 0; y < a.y + a.h; y += 15, r++) { for (let x = a.x - rnd() * 90; x < a.x + a.w; x += 104) { g.fillStyle = ['#6d543a', '#614a33', '#745b40', '#59432e'][rnd() * 4 | 0]; g.fillRect(x, y, 103, 14); } g.fillStyle = 'rgba(0,0,0,.35)'; g.fillRect(a.x, y + 14, a.w, 1); }
+    for (let i = 0; i < n / 14; i++) { g.fillStyle = 'rgba(0,0,0,.25)'; g.fillRect(a.x + rnd() * a.w, a.y + rnd() * a.h, 3 + rnd() * 9, 2 + rnd() * 5); }
+  } else {
+    g.fillStyle = '#6b5f49'; g.fillRect(a.x, a.y, a.w, a.h);
+    for (let i = 0; i < n * 1.6; i++) { g.fillStyle = ['#7a6d55', '#5d523f', '#84775e', '#51472f'][rnd() * 4 | 0]; g.beginPath(); g.arc(a.x + rnd() * a.w, a.y + rnd() * a.h, 1 + rnd() * 2.6, 0, TAU); g.fill(); }
+  }
+  g.restore();
+}
 function prop(g, o) {
   g.save(); g.translate(o.x, o.y); const w = o.w, h = o.h;
   if (o.kind === 'crate') {
@@ -412,6 +431,12 @@ function prop(g, o) {
     g.fillStyle = 'rgba(0,0,0,.2)'; g.fillRect(L * 0.02, T * 0.12, L * 0.2, T * 0.76); g.fillStyle = '#1c2529'; g.beginPath(); g.roundRect(L * 0.27, T * 0.1, L * 0.5, T * 0.8, 9); g.fill();
     g.fillStyle = 'rgba(255,255,255,.13)'; g.beginPath(); g.roundRect(L * 0.38, T * 0.14, L * 0.28, T * 0.72, 6); g.fill();
     g.fillStyle = '#e3d9a8'; g.fillRect(1, T * 0.12, 5, 11); g.fillRect(1, T * 0.88 - 11, 5, 11); g.fillStyle = '#a02a22'; g.fillRect(L - 6, T * 0.12, 5, 11); g.fillRect(L - 6, T * 0.88 - 11, 5, 11);
+  } else if (o.kind === 'grave') {
+    g.fillStyle = '#4a3a27'; g.beginPath(); g.roundRect(w * 0.08, h - 2, w * 0.84, 50, 7); g.fill(); g.fillStyle = 'rgba(28,20,12,.55)'; g.beginPath(); g.roundRect(w * 0.18, h + 4, w * 0.64, 38, 6); g.fill();
+    for (let i = 0; i < 14; i++) { g.fillStyle = i % 2 ? '#5d4a33' : '#38291a'; g.beginPath(); g.arc(w * (0.12 + rnd() * 0.76), h + rnd() * 46, 1.5 + rnd() * 2.5, 0, TAU); g.fill(); }
+    g.fillStyle = '#5b5f60'; g.beginPath(); g.roundRect(0, 0, w, h, [w * 0.32, w * 0.32, 3, 3]); g.fill(); g.fillStyle = '#8b9090'; g.beginPath(); g.roundRect(3, 2, w - 6, h - 9, [w * 0.28, w * 0.28, 2, 2]); g.fill();
+    g.fillStyle = 'rgba(40,44,45,.75)'; g.fillRect(w / 2 - 1.5, 5, 3, h * 0.45); g.fillRect(w / 2 - 6, 9, 12, 3); g.strokeStyle = 'rgba(30,34,34,.5)'; g.lineWidth = 1.2; g.beginPath(); g.moveTo(w * 0.78, 5); g.lineTo(w * 0.7, h * 0.35); g.lineTo(w * 0.8, h * 0.6); g.stroke();
+    g.fillStyle = 'rgba(82,104,58,.6)'; g.beginPath(); g.ellipse(w * 0.16, h * 0.62, 5, 3, 0, 0, TAU); g.fill();
   } else if (o.kind === 'tree') { g.fillStyle = '#3d2d1d'; g.beginPath(); g.arc(w / 2, h / 2, w * 0.42, 0, TAU); g.fill(); }
   else { g.fillStyle = '#6f6257'; g.fillRect(0, 0, w, h); g.strokeStyle = 'rgba(0,0,0,.3)'; g.lineWidth = 2;
     for (let y = 0, n = 0; y < h; y += 12, n++) { g.beginPath(); g.moveTo(0, y); g.lineTo(w, y); g.stroke(); for (let x = n % 2 ? 12 : 0; x < w; x += 24) { g.beginPath(); g.moveTo(x, y); g.lineTo(x, Math.min(h, y + 12)); g.stroke(); } }
