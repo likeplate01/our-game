@@ -89,6 +89,7 @@ body[data-state=menu] #menu, body[data-state=upgrade] #upgrade, body[data-state=
 .lead { max-width: 40ch; font-size: 19px; color: #d3dbe2; text-wrap: pretty; }
 #best-line { color: var(--vest); font-weight: 600; }
 #best-line:empty { display: none; }
+#touch-help { color: var(--dim); } /* js/main.js hides it for keyboard players */
 
 /* The menu is dark except where the flashlight points, so the live map shows through the beam. */
 @property --sway { syntax: "<angle>"; inherits: false; initial-value: 0deg; }

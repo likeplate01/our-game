@@ -27,7 +27,7 @@
     exploder: { name: 'Exploder', hp: 55,   speed: 84,  damage: 30, radius: 19, skin: '#c78d4e', shirt: '#7a3e1d', score: 25,  special: 'explode' },
     stitched: { name: 'Stitched', hp: 120,  speed: 54,  damage: 14, radius: 21, skin: '#b08fa0', shirt: '#54425f', score: 35,  special: 'split', splitInto: ['crawler', 3] },
     brute:    { name: 'Brute',    hp: 260,  speed: 46,  damage: 24, radius: 27, skin: '#5d7a55', shirt: '#2f3542', score: 60,  special: null },
-    boss:     { name: 'The Butcher', hp: 1200, speed: 58, damage: 27, radius: 42, skin: '#8a5a5a', shirt: '#e0d6c8', score: 500, special: 'boss' }
+    boss:     { name: 'The Butcher', hp: 900, speed: 58, damage: 24, radius: 42, skin: '#8a5a5a', shirt: '#e0d6c8', score: 500, special: 'boss' }
   };
 
   // Called at the start of each wave. groups = [type, how many], interval = seconds between spawns.
@@ -41,7 +41,7 @@
     else if (n === 2) g = [['walker', 10], ['runner', 3]];
     else if (n === 3) g = [['walker', 12], ['runner', 4], ['spitter', 2]];
     else if (n === 4) g = [['walker', 13], ['runner', 6], ['spitter', 2], ['exploder', 2]];
-    else if (n === 5) { title = 'The Butcher'; g = [['walker', 11], ['runner', 4], ['spitter', 1], ['exploder', 1], ['boss', 1]]; }
+    else if (n === 5) { title = 'The Butcher'; g = [['walker', 10], ['runner', 3], ['spitter', 1], ['boss', 1]]; }
     else {
       var theme = n % 5;
       if (theme === 1) {          // everything at once
@@ -57,12 +57,14 @@
         g = [['walker', n + 4], ['spitter', f(n / 2)], ['stitched', f(n / 1.8)], ['brute', f(n / 2.2)]];
       } else {
         title = n >= 20 ? 'Butchers' : 'The Butcher is back';
-        g = [['walker', n + 6], ['runner', n], ['spitter', f(n / 3)], ['exploder', f(n / 3)], ['stitched', f(n / 5)], ['boss', Math.ceil(n / 15)]];
+        g = [['walker', n + 2], ['runner', f(n * 0.7)], ['spitter', f(n / 4)], ['exploder', f(n / 4)], ['stitched', f(n / 6)], ['boss', Math.ceil(n / 14)]];
       }
     }
     return {
       groups: g.filter(function (x) { return x[1] > 0; }),
-      interval: Math.max(0.16, interval), hpScale: hpScale, title: title
+      interval: Math.max(0.16, interval), hpScale: hpScale, title: title,
+      dmgScale: 1 + Math.max(0, n - 10) * 0.07,                       // from wave 11 on, mistakes cost more
+      speedScale: 1 + Math.min(0.3, Math.max(0, n - 10) * 0.03)       // capped, so you can always outrun them
     };
   }
 
@@ -101,9 +103,9 @@
       box('wall', 790, 170, 220, 36), box('wall', 790, 206, 36, 90), box('wall', 974, 206, 36, 200),
       box('tree', 440, 600, 60, 60), box('tree', 800, 560, 60, 60), box('tree', 130, 620, 60, 60),
 
-      // North-east: the car park
-      box('car', 1460, 173, 66, 130), box('car', 1630, 172, 66, 130), box('car', 1970, 173, 66, 130), box('car', 2140, 172, 66, 130),
-      box('car', 1545, 470, 66, 130), box('car', 1800, 493, 130, 66), box('car', 2090, 452, 66, 130),
+      // North-east: the car park. The cars stand in the painted bays, except one that crashed.
+      box('car', 1425, 172, 66, 130), box('car', 1607, 171, 66, 130), box('car', 1975, 172, 66, 130), box('car', 2159, 173, 66, 130),
+      box('car', 1515, 508, 66, 130), box('car', 1800, 489, 130, 66), box('car', 2067, 507, 66, 130),
       box('crate', 1800, 250, 54, 54), box('crate', 1800, 304, 54, 54),
 
       // South-west: a house without a roof. Two rooms, a door on every side.
@@ -123,6 +125,14 @@
       box('car', 840, 802, 130, 66), box('car', 1420, 932, 130, 66), box('car', 400, 921, 130, 66), box('car', 1960, 803, 130, 66),
       box('car', 1100, 441, 66, 130), box('car', 1240, 1302, 66, 130),
       box('crate', 1240, 270, 54, 54), box('crate', 1100, 1540, 54, 54), box('crate', 1154, 1540, 54, 54)
+    ],
+    // Painted on the ground, no collision. Roads are drawn on top.
+    areas: [
+      { x: 1390, y: 110, w: 890, h: 540, kind: 'asphalt', bays: true },                                          // car park
+      { x: 276, y: 1196, w: 528, h: 404, kind: 'floor' }, { x: 826, y: 206, w: 148, h: 200, kind: 'floor' },     // house, chapel
+      { x: 270, y: 300, w: 44, h: 470, kind: 'path' }, { x: 270, y: 446, w: 600, h: 36, kind: 'path' },          // between the graves
+      { x: 870, y: 406, w: 60, h: 370, kind: 'path' },                                                           // road to chapel
+      { x: 1330, y: 1270, w: 1000, h: 46, kind: 'path' }, { x: 1950, y: 1316, w: 46, h: 424, kind: 'path' }      // park
     ],
     lights: [
       { x: 1200, y: 900,  r: 330, color: '#ffcf87' },                                                  // crossroads
