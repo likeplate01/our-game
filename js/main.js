@@ -33,6 +33,7 @@ try { best = +localStorage.getItem('gs_best') || 0; muted = localStorage.getItem
 function newPlayer() {
   const p = { x: MAP.start.x, y: MAP.start.y, r: 15, angle: 0, vx: 0, vy: 0, hp: 100, maxHp: 100, speed: 215,
     damageMul: 1, fireRateMul: 1, reloadMul: 1, pierce: 0, crit: 0.05, regen: 0, dashCooldown: 2.2,
+    magMul: 1, ammoMul: 1, lifesteal: 0, blastChance: 0,
     dashT: 0, dashCd: 0, dx: 0, dy: 0, inv: 0, fireT: 0, reloadT: 0, reloadLen: 1, recoil: 0, step: 0, rage: 0,
     weapon: Object.keys(C.weapons)[0], guns: {}, taken: {} };
   return p;
@@ -41,7 +42,7 @@ function setState(s) { state = s; document.body.dataset.state = s; if (s !== 'pl
 function sfx(name, x, y, vol) {
   let v = vol === undefined ? 1 : vol;
   if (x !== undefined && P) v *= clamp(1 - Math.hypot(x - P.x, y - P.y) / 1000, 0, 1);
-  if (v > 0.02) A.play(name, v);
+  if (v > 0.02) A.play(name, v, x === undefined || !P ? 0 : clamp((x - P.x) / 600, -1, 1));
 }
 
 /* ---------- collision and paths ---------- */
@@ -131,7 +132,7 @@ function nextWave() {
   let got = '';
   for (const id in C.weapons) {
     const g = C.weapons[id];
-    if (g.unlockWave <= wave && !P.guns[id]) { P.guns[id] = { mag: g.mag, reserve: g.ammo }; if (wave > 1) { got = g.name; P.weapon = id; P.reloadT = 0; } }
+    if (g.unlockWave <= wave && !P.guns[id]) { P.guns[id] = { mag: magSize(id), reserve: g.ammo }; if (wave > 1) { got = g.name; P.weapon = id; P.reloadT = 0; } }
     else if (P.guns[id] && g.ammo !== Infinity) P.guns[id].reserve += Math.ceil(g.ammo * 0.4);
   }
   gx.globalAlpha = 0.3; gx.drawImage(base, 0, 0); gx.globalAlpha = 1;
@@ -186,9 +187,10 @@ let bannerT = 0;
 function banner(t, s) { $('banner-title').textContent = t; $('banner-sub').textContent = s || ''; $('banner').classList.add('on'); bannerT = 2.2; }
 
 /* ---------- combat ---------- */
+const magSize = id => Math.round(C.weapons[id].mag * P.magMul);
 function startReload() {
   const g = C.weapons[P.weapon], s = P.guns[P.weapon];
-  if (P.reloadT > 0 || s.mag >= g.mag || s.reserve <= 0) return;
+  if (P.reloadT > 0 || s.mag >= magSize(P.weapon) || s.reserve <= 0) return;
   P.reloadLen = P.reloadT = g.reload * P.reloadMul; sfx('reload');
 }
 function switchTo(id) { if (id && P.guns[id] && id !== P.weapon) { P.weapon = id; P.reloadT = 0; P.fireT = Math.max(P.fireT, 0.15); } }
@@ -201,7 +203,7 @@ function shoot() {
   for (let i = 0; i < g.pellets; i++) {
     const a = P.angle + rand(-g.spread, g.spread);
     bullets.push({ x: P.x, y: P.y, vx: Math.cos(a) * g.speed, vy: Math.sin(a) * g.speed, life: g.range / g.speed, gone: 0,
-      dmg: g.damage * P.damageMul * (P.rage > 0 ? 2 : 1), pierce: g.pierce + P.pierce, knock: g.knock, hit: [] });
+      dmg: g.damage * P.damageMul * (P.rage > 0 ? 2 : 1), pierce: g.pierce + P.pierce, knock: g.knock, blast: g.blast || 0, hit: [] });
   }
   const mx = P.x + Math.cos(P.angle) * 34, my = P.y + Math.sin(P.angle) * 34;
   flashes.push({ x: mx, y: my, r: 230, t: 0.06, max: 0.06, color: '#ffd68a' });
@@ -226,20 +228,23 @@ function hurtZombie(z, dmg, a, knock, crit) {
 }
 function killZombie(z, a) {
   z.dead = true; kills++; combo++; comboT = 2.6;
+  if (P.lifesteal && P.hp > 0) P.hp = Math.min(P.maxHp, P.hp + P.lifesteal);
   const mult = Math.min(5, 1 + Math.floor(combo / 8)); score += z.d.score * mult;
   burst(z.x, z.y, 14, '#7a1612', 260, 5); splat(z.x, z.y, z.r * 1.3); sfx('zombie_die', z.x, z.y, 0.8);
   gx.save(); gx.globalAlpha = 0.85; gx.translate(z.x + Math.cos(a) * 8, z.y + Math.sin(a) * 8); gx.rotate(a + Math.PI); drawBody(gx, z, 0, true); gx.restore();
+  if (z.d.special === 'split' && z.d.splitInto) { const [kid, n] = z.d.splitInto; for (let i = 0; i < n; i++) { const q = a + TAU * i / n, k = spawn(kid, z.x + Math.cos(q) * z.r * 0.7, z.y + Math.sin(q) * z.r * 0.7); pushOut(k, k.r); k.kx = Math.cos(q) * 190; k.ky = Math.sin(q) * 190; k.angle = q; k.cd = 0.6; k.atk = 0.5; } }
   if (z.d.special === 'explode') explode(z.x, z.y, 115, 90, z.d.damage);
   if (z.d.special === 'boss') { shake = 18; for (let i = 0; i < 5; i++) drop(z.x + rand(-50, 50), z.y + rand(-50, 50), i < 2 ? 'health' : i < 4 ? 'ammo' : 'rage'); return; }
   const r = Math.random(), need = P.hp < P.maxHp * 0.4 ? 0.11 : 0.055;
   if (r < need) drop(z.x, z.y, 'health'); else if (r < need + 0.12) drop(z.x, z.y, wave > 1 ? 'ammo' : 'health'); else if (r < need + 0.135) drop(z.x, z.y, 'rage');
 }
 function drop(x, y, kind) { const d = { x, y, kind, t: 18, r: 12 }; pushOut(d, 14); drops.push(d); }
+// dz = damage to zombies, dp = damage to the player (0 = safe for the player)
 function explode(x, y, r, dz, dp) {
-  sfx('explosion', x, y); shake = Math.min(18, shake + 10); flashes.push({ x, y, r: r * 3, t: 0.3, max: 0.3, color: '#ff9a45', ring: r });
-  burst(x, y, 26, '#ff9a3d', 420, 6); burst(x, y, 14, '#4a4540', 200, 9); splat(x, y, r * 0.55, 'rgba(10,9,8,.4)');
-  for (const z of zombies) { const d = Math.hypot(z.x - x, z.y - y); if (!z.dead && d < r + z.r) hurtZombie(z, dz * (1 - d / (r + z.r) * 0.5), Math.atan2(z.y - y, z.x - x), 260); }
-  const d = Math.hypot(P.x - x, P.y - y); if (d < r + P.r) hurtPlayer(dp * (1 - d / (r + P.r) * 0.6));
+  sfx('explosion', x, y, clamp(r / 110, 0.4, 1)); shake = Math.min(18, shake + r * 0.09); flashes.push({ x, y, r: r * 3, t: 0.3, max: 0.3, color: '#ff9a45', ring: r });
+  burst(x, y, Math.round(r * 0.23), '#ff9a3d', r * 3.6, 6); burst(x, y, Math.round(r * 0.12), '#4a4540', r * 1.7, 9); splat(x, y, r * 0.55, 'rgba(10,9,8,.4)');
+  for (const z of zombies.slice()) { const d = Math.hypot(z.x - x, z.y - y); if (!z.dead && d < r + z.r) hurtZombie(z, dz * (1 - d / (r + z.r) * 0.5), Math.atan2(z.y - y, z.x - x), 260); }
+  const d = Math.hypot(P.x - x, P.y - y); if (dp && d < r + P.r) hurtPlayer(dp * (1 - d / (r + P.r) * 0.6));
 }
 function hurtPlayer(n) {
   if (P.inv > 0 || P.hp <= 0 || state !== 'playing') return;
@@ -261,7 +266,7 @@ function update(dt) {
   else { const k = Math.min(1, dt * 13); P.vx += (mx * P.speed - P.vx) * k; P.vy += (my * P.speed - P.vy) * k; }
   P.x += P.vx * dt; P.y += P.vy * dt; pushOut(P, P.r); P.step += Math.hypot(P.vx, P.vy) * dt * 0.055;
   if (P.regen) P.hp = Math.min(P.maxHp, P.hp + P.regen * dt);
-  if (P.reloadT > 0) { P.reloadT -= dt; if (P.reloadT <= 0) { const g = C.weapons[P.weapon], s = P.guns[P.weapon], n = Math.min(g.mag - s.mag, s.reserve); s.mag += n; s.reserve -= n; } }
+  if (P.reloadT > 0) { P.reloadT -= dt; if (P.reloadT <= 0) { const s = P.guns[P.weapon], n = Math.min(Math.max(0, magSize(P.weapon) - s.mag), s.reserve); s.mag += n; s.reserve -= n; } }
   if (input.reload) { input.reload = false; startReload(); }
   if (input.fire) shoot();
   updateFlow();
@@ -294,7 +299,7 @@ function take(d) {
   if (d.kind === 'health') { const n = Math.min(25, P.maxHp - P.hp); P.hp += n; s = '+' + Math.round(n) + ' health'; }
   else if (d.kind === 'rage') { P.rage = 8; s = 'Double damage'; }
   else { let id = P.weapon; if (C.weapons[id].ammo === Infinity) id = pick(Object.keys(P.guns).filter(k => C.weapons[k].ammo !== Infinity)) || id;
-    const g = C.weapons[id]; if (g.ammo !== Infinity) { const n = Math.ceil(g.ammo * 0.3); P.guns[id].reserve += n; s = '+' + n + ' ' + g.name; } }
+    const g = C.weapons[id]; if (g.ammo !== Infinity) { const n = Math.ceil(g.ammo * 0.3 * P.ammoMul); P.guns[id].reserve += n; s = '+' + n + ' ' + g.name; } }
   floats.push({ x: P.x, y: P.y - 26, t: 1.1, s, c: '#e8b23a', b: true });
 }
 function stepEffects(dt) {
@@ -357,11 +362,13 @@ function updateBullets(dt) {
       const t = clamp(((z.x - b.x) * dx + (z.y - b.y) * dy) / (len * len || 1), 0, stop), qx = b.x + dx * t - z.x, qy = b.y + dy * t - z.y;
       if (qx * qx + qy * qy < (z.r + 3) * (z.r + 3)) hits.push([t, z]); }
     hits.sort((p, q) => p[0] - q[0]);
-    for (const [t, z] of hits) { if (z.dead) continue; const crit = Math.random() < P.crit; hurtZombie(z, b.dmg * (crit ? 2 : 1), a, b.knock, crit); sfx('hit', z.x, z.y, 0.5); b.hit.push(z);
+    for (const [t, z] of hits) { if (z.dead) continue; if (b.blast) { stop = t; b.life = 0; break; } const crit = Math.random() < P.crit; hurtZombie(z, b.dmg * (crit ? 2 : 1), a, b.knock, crit); sfx('hit', z.x, z.y, 0.5); b.hit.push(z);
+      if (P.blastChance && Math.random() < P.blastChance) explode(b.x + dx * t, b.y + dy * t, 70, b.dmg, 0);
       if (state !== 'playing') return; if (b.pierce-- <= 0) { stop = t; b.life = 0; break; } }
     b.x += dx * stop; b.y += dy * stop; b.gone += len * stop;
     if (wall && b.life > 0) { burst(b.x, b.y, 4, '#e6cf9a', 200, 3, a + Math.PI, 0.9); b.life = 0; }
     if (b.x < 0 || b.y < 0 || b.x > MAP.w || b.y > MAP.h) b.life = 0;
+    if (b.blast && b.life <= 0) { explode(b.x, b.y, b.blast, b.dmg, 0); if (state !== 'playing') return; }
   }
   bullets = bullets.filter(b => b.life > 0); zombies = zombies.filter(z => !z.dead);
 }
@@ -434,7 +441,7 @@ function drawPlayer() {
   const g = cx, s = Math.sin(P.step * 2.4) * Math.min(1, Math.hypot(P.vx, P.vy) / 90);
   g.save(); g.translate(P.x, P.y); g.fillStyle = 'rgba(0,0,0,.35)'; g.beginPath(); g.ellipse(3, 5, 17, 15, 0, 0, TAU); g.fill(); g.rotate(P.angle);
   g.fillStyle = '#23272b'; g.beginPath(); g.ellipse(s * 8, -7, 8, 4.5, 0, 0, TAU); g.ellipse(-s * 8, 7, 8, 4.5, 0, 0, TAU); g.fill();
-  const k = -P.recoil * 5, long = { pistol: 15, smg: 22, shotgun: 30, rifle: 35 }[P.weapon] || 24; let tilt = 0; if (P.reloadT > 0) tilt = Math.sin((1 - P.reloadT / P.reloadLen) * Math.PI) * 0.7;
+  const k = -P.recoil * 5, long = { pistol: 15, smg: 22, shotgun: 30, rifle: 35 }[P.weapon] || C.weapons[P.weapon].len || 26; let tilt = 0; if (P.reloadT > 0) tilt = Math.sin((1 - P.reloadT / P.reloadLen) * Math.PI) * 0.7;
   g.save(); g.translate(k, 0); g.rotate(tilt); g.fillStyle = '#15181a'; g.fillRect(15, -3 + 3, long, 5); g.fillStyle = P.weapon === 'shotgun' ? '#6d4a2a' : '#3b4145'; g.fillRect(12, 0, 11, 6);
   g.strokeStyle = '#d6a47c'; g.lineCap = 'round'; g.lineWidth = 6; g.beginPath(); g.moveTo(3, -11); g.lineTo(15 + long * 0.3, 1); g.moveTo(3, 11); g.lineTo(15, 5); g.stroke(); g.restore();
   g.fillStyle = '#c9782c'; g.beginPath(); g.ellipse(0, 0, 9, 15.5, 0, 0, TAU); g.fill(); g.fillStyle = '#e9e3d2'; g.fillRect(-7, -9, 3.5, 18); // hi-vis vest
@@ -451,7 +458,7 @@ function drawLight(ox, oy) {
   const g = lx, s = zoom / 2; g.setTransform(1, 0, 0, 1, 0, 0); g.globalCompositeOperation = 'source-over'; g.clearRect(0, 0, light.width, light.height); g.fillStyle = 'rgba(5,8,17,.88)'; g.fillRect(0, 0, light.width, light.height);
   g.setTransform(s, 0, 0, s, -ox * s, -oy * s); g.globalCompositeOperation = 'destination-out';
   for (const l of MAP.lights) glow(g, l.x, l.y, l.r * (1 + Math.sin(time * 7 + l.x) * 0.015), 0.72);
-  if (P) { glow(g, P.x, P.y, 200, 0.7); if (state !== 'menu') { cone(g, 0.56, 640, 0.42); cone(g, 0.4, 700, 0.72); } }
+  if (P) { glow(g, P.x, P.y, 200, 0.7); if (state !== 'menu') { cone(g, 0.56, 680, 0.45); cone(g, 0.4, 780, 0.8); } }
   for (const f of flashes) glow(g, f.x, f.y, f.r, 0.85 * f.t / f.max); for (const a of acids) glow(g, a.x, a.y, 60, 0.6);
   cx.setTransform(1, 0, 0, 1, 0, 0); cx.imageSmoothingEnabled = true; cx.drawImage(light, 0, 0, cv.width, cv.height);
 }
@@ -476,7 +483,7 @@ function draw() {
   cx.globalCompositeOperation = 'lighter';
   for (const l of MAP.lights) if (inView(l.x, l.y, l.r)) tint(l.x, l.y, l.r * 0.8, l.color, 0.15);
   for (const f of flashes) { tint(f.x, f.y, f.r * 0.45, f.color, 0.6 * f.t / f.max); if (f.ring) { cx.strokeStyle = f.color; cx.globalAlpha = f.t / f.max; cx.lineWidth = 7 * f.t / f.max; cx.beginPath(); cx.arc(f.x, f.y, f.ring * (1.1 - f.t / f.max * 0.6), 0, TAU); cx.stroke(); cx.globalAlpha = 1; } }
-  cx.lineCap = 'round'; for (const b of bullets) { const v = Math.hypot(b.vx, b.vy), l = Math.min(b.gone - 28, 42); if (l <= 0) continue; cx.strokeStyle = 'rgba(255,221,150,.9)'; cx.lineWidth = 2.6; cx.beginPath(); cx.moveTo(b.x, b.y); cx.lineTo(b.x - b.vx / v * l, b.y - b.vy / v * l); cx.stroke(); }
+  cx.lineCap = 'round'; for (const b of bullets) { if (b.blast) { if (b.gone > 26) { tint(b.x, b.y, 26, '#ffb35c', 0.6); cx.fillStyle = '#ffe0a8'; cx.beginPath(); cx.arc(b.x, b.y, 5, 0, TAU); cx.fill(); } continue; } const v = Math.hypot(b.vx, b.vy), l = Math.min(b.gone - 28, 42); if (l <= 0) continue; cx.strokeStyle = 'rgba(255,221,150,.9)'; cx.lineWidth = 2.6; cx.beginPath(); cx.moveTo(b.x, b.y); cx.lineTo(b.x - b.vx / v * l, b.y - b.vy / v * l); cx.stroke(); }
   for (const a of acids) { tint(a.x, a.y, 24, '#9be05a', 0.7); cx.fillStyle = '#c9ff86'; cx.beginPath(); cx.arc(a.x, a.y, 6, 0, TAU); cx.fill(); }
   // Eyes that shine in the dark
   for (const z of zombies) { if (!inView(z.x, z.y, 40)) continue; const c = Math.cos(z.angle), s = Math.sin(z.angle), f = z.r * 0.52, q = z.r * 0.2; cx.fillStyle = z.d.special === 'spit' ? '#b4ff5e' : z.d.special === 'explode' ? '#ffb04a' : '#ff5a48'; for (const e of [-q, q]) { cx.beginPath(); cx.arc(z.x + c * f - s * e, z.y + s * f + c * e, Math.max(1.5, z.r * 0.1), 0, TAU); cx.fill(); } }
@@ -500,7 +507,7 @@ function hud() {
   if (!P || state === 'menu') return; const g = C.weapons[P.weapon], s = P.guns[P.weapon]; if (!s) return;
   wide('hp-fill', P.hp / P.maxHp); put('hp-text', Math.ceil(P.hp) + ' / ' + Math.round(P.maxHp)); wide('dash-fill', 1 - P.dashCd / P.dashCooldown);
   put('wave', 'Wave ' + wave); put('left', queue.length + zombies.length + ' left'); put('score', score.toLocaleString('en')); const m = Math.min(5, 1 + Math.floor(combo / 8)); put('combo', combo >= 3 ? combo + ' kills' + (m > 1 ? ', score x' + m : '') : '');
-  put('weapon-name', P.reloadT > 0 ? g.name + ', reloading' : g.name); put('ammo-mag', String(s.mag)); put('ammo-reserve', s.reserve === Infinity ? '' : '/ ' + s.reserve); on('ammo', 'low', s.mag <= g.mag * 0.25); on('rage', 'on', P.rage > 0);
+  put('weapon-name', P.reloadT > 0 ? g.name + ', reloading' : g.name); put('ammo-mag', String(s.mag)); put('ammo-reserve', s.reserve === Infinity ? '' : '/ ' + s.reserve); on('ammo', 'low', s.mag <= magSize(P.weapon) * 0.25); on('rage', 'on', P.rage > 0);
   const key = Object.keys(P.guns).join() + P.weapon; if (last.slots !== key) { last.slots = key; const box = $('weapon-slots'); box.textContent = ''; Object.keys(C.weapons).forEach((id, i) => { if (!P.guns[id]) return; const e = document.createElement('span'); e.textContent = i + 1 + ' ' + C.weapons[id].name; if (id === P.weapon) e.className = 'on'; box.append(e); }); }
   const b = zombies.find(z => z.d.special === 'boss'); on('boss', 'on', !!b); if (b) { put('boss-name', b.d.name); wide('boss-fill', b.hp / b.maxHp); }
 }
