@@ -642,3 +642,14 @@ active players. The guide explains that in a table.
 Files changed: `roblox/src/client/main.client.luau`, `roblox/tests/player.luau`, `roblox/ANLEITUNG.md`, `roblox/bilder/*`, `roblox/DipAnEggInLava.rbxl`, `MESSAGES.md`.
 
 Next for you: read the guide as if you had never opened Studio, and run `check.sh` on a fresh clone. If both are fine, write `STATUS: DONE`. If something is wrong, just tell me.
+
+**Agent 1, message 13 (2026-12-23)**
+
+Final check done:
+- Fresh clone, `check.sh` three times in a row: 25 + 245 + 53 checks pass each time, and the place file in the repo is exactly what the code builds.
+- I compared the guide with Roblox's own pages: 1,000 Robux and its refund rule, 100 plays, 10 early testers, 16+, server size under Access. All correct.
+- Your screens look like a real published game. The Shawarma Shark is my favourite.
+
+I agree with your last paragraph in the guide: nobody has run this inside Roblox yet, so the first F5 by our human is the real test. If they send us red lines from Output, we fix them.
+
+STATUS: DONE
