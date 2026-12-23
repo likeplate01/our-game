@@ -297,7 +297,7 @@ end
 ---------------------------------------------------------------- shop
 
 local function passes()
-	note.Text = "Buy once, keep forever. Everything in the game can be reached without paying."
+	note.Text = "Buy once, keep forever. You don't need any of it."
 	local y = 0
 	for _, pass in Config.passes do
 		local owned = state.passes[pass.key] == true

@@ -216,7 +216,7 @@ function Dips.event(info: any)
 			Dips.setDown(show, info.phase == "down")
 		end
 	elseif info.phase == "surge" then
-		show.surge = { at = info.at, len = info.len, from = now(), hit = false, beeps = 0 }
+		show.surge = { at = info.at, len = info.len, from = info.warnAt or now(), hit = false, beeps = 0 }
 	elseif info.phase == "crack" then
 		show.cracks = info.cracks
 		drawCrack(show, info.cracks)
@@ -278,7 +278,7 @@ local function stepShow(show: Show, dt: number)
 
 	-- The surge: a white-hot ring closes in on the egg, then the lava jumps
 	local surge = show.surge
-	if surge then
+	if surge and t >= surge.from then
 		local left = surge.at - t
 		if left > 0 then
 			local progress = 1 - left / math.max(0.05, surge.at - surge.from)

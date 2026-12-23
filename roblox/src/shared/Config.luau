@@ -4,7 +4,7 @@
 
 export type Look = { body: string, color: string, accent: string, size: number?, extras: { string }? }
 export type Pet = { id: string, name: string, egg: string, rarity: string, chance: number, income: number, look: Look }
-export type Egg = { id: string, name: string, price: number, rebirths: number, color: string, spots: string, pets: { string } }
+export type Egg = { id: string, name: string, price: number, rebirths: number, wild: number, color: string, spots: string, pets: { string } }
 export type Tier = { id: string, name: string, at: number, mult: number, gap: number, warn: number, color: string }
 export type Upgrade = { id: string, name: string, desc: string, max: number, price: number, growth: number }
 export type Pass = { key: string, name: string, desc: string, id: number, robux: number }
@@ -12,7 +12,7 @@ export type Pass = { key: string, name: string, desc: string, id: number, robux:
 local Config = {}
 
 Config.gameName = "Dip an Egg in Lava"
-Config.startCoins = 30
+Config.startCoins = 55 -- enough for two eggs, so the first minute has no waiting
 Config.maxPets = 60 -- creatures a player can own, on the plot or not
 
 -- Heat levels. at = seconds the egg must have spent IN the lava. mult = how much more the creature earns.
@@ -20,15 +20,15 @@ Config.maxPets = 60 -- creatures a player can own, on the plot or not
 -- Tier numbers are 0 (Raw) to 5 (Solar), so use Rules.tier(n) instead of indexing this list yourself.
 Config.tiers = {
 	{ id = "raw", name = "Raw", at = 0, mult = 1, gap = 2.4, warn = 1.10, color = "#cfc6b4" },
-	{ id = "warm", name = "Warm", at = 1.5, mult = 1.5, gap = 2.3, warn = 1.05, color = "#ffd23f" },
-	{ id = "hot", name = "Hot", at = 4, mult = 2.5, gap = 2.0, warn = 0.95, color = "#ff9a2e" },
-	{ id = "glowing", name = "Glowing", at = 7.5, mult = 4, gap = 1.7, warn = 0.85, color = "#ff5a36" },
-	{ id = "molten", name = "Molten", at = 12, mult = 7, gap = 1.4, warn = 0.75, color = "#ff2e63" },
-	{ id = "solar", name = "Solar", at = 18, mult = 12, gap = 1.3, warn = 0.70, color = "#fff6c9" },
+	{ id = "warm", name = "Warm", at = 1.5, mult = 1.5, gap = 2.1, warn = 0.92, color = "#ffd23f" },
+	{ id = "hot", name = "Hot", at = 4, mult = 2.5, gap = 1.8, warn = 0.78, color = "#ff9a2e" },
+	{ id = "glowing", name = "Glowing", at = 8, mult = 4, gap = 1.5, warn = 0.66, color = "#ff5a36" },
+	{ id = "molten", name = "Molten", at = 13, mult = 7, gap = 1.2, warn = 0.55, color = "#ff2e63" },
+	{ id = "solar", name = "Solar", at = 20, mult = 12, gap = 1.2, warn = 0.55, color = "#fff6c9" },
 } :: { Tier }
 Config.surgeLength = 0.45 -- seconds a surge hurts
 Config.surgeSpread = 0.3 -- the gap varies by up to this share in both directions
-Config.minWarn = 0.6 -- never shorter, or players with lag can't react
+Config.minWarn = 0.5 -- never shorter, or players with lag can't react
 Config.baseCracks = 3 -- this many cracks and the egg goes BOOM
 
 Config.shellsPerEgg = 5 -- a boom gives 1 shell, this many make a free egg
@@ -43,14 +43,15 @@ Config.rarities = {
 Config.rarityOrder = { "common", "uncommon", "rare", "secret" }
 
 -- income = coins per second of a Raw common creature from this egg
+-- wild = seconds taken off every surge warning, so better eggs are harder to dip
 local eggs = {
-	{ id = "pebble", name = "Pebble Egg", price = 25, rebirths = 0, income = 0.5, color = "#9a948a", spots = "#6d675e" },
-	{ id = "mossy", name = "Mossy Egg", price = 300, rebirths = 0, income = 3, color = "#6fae4e", spots = "#3f7031" },
-	{ id = "frost", name = "Frost Egg", price = 4000, rebirths = 0, income = 18, color = "#a9e4ff", spots = "#ffffff" },
-	{ id = "snack", name = "Snack Egg", price = 60000, rebirths = 0, income = 110, color = "#f0c27a", spots = "#d9573a" },
-	{ id = "storm", name = "Storm Egg", price = 900000, rebirths = 0, income = 700, color = "#5866c9", spots = "#ffe45c" },
-	{ id = "star", name = "Star Egg", price = 15000000, rebirths = 1, income = 4500, color = "#2b2f77", spots = "#fff3a8" },
-	{ id = "void", name = "Void Egg", price = 250000000, rebirths = 3, income = 30000, color = "#241433", spots = "#b14bff" },
+	{ id = "pebble", name = "Pebble Egg", price = 25, rebirths = 0, wild = 0, income = 0.5, color = "#9a948a", spots = "#6d675e" },
+	{ id = "mossy", name = "Mossy Egg", price = 400, rebirths = 0, wild = 0, income = 3, color = "#6fae4e", spots = "#3f7031" },
+	{ id = "frost", name = "Frost Egg", price = 10000, rebirths = 0, wild = 0.01, income = 18, color = "#a9e4ff", spots = "#ffffff" },
+	{ id = "snack", name = "Snack Egg", price = 300000, rebirths = 0, wild = 0.02, income = 110, color = "#f0c27a", spots = "#d9573a" },
+	{ id = "storm", name = "Storm Egg", price = 10000000, rebirths = 0, wild = 0.03, income = 700, color = "#5866c9", spots = "#ffe45c" },
+	{ id = "star", name = "Star Egg", price = 400000000, rebirths = 1, wild = 0.04, income = 4500, color = "#2b2f77", spots = "#fff3a8" },
+	{ id = "void", name = "Void Egg", price = 15000000000, rebirths = 3, wild = 0.05, income = 30000, color = "#241433", spots = "#b14bff" },
 }
 
 -- Four creatures per egg, in the order of rarityOrder. extras are little parts that Models.luau adds.
@@ -105,7 +106,7 @@ Config.pets = {} :: { Pet }
 Config.petById = {} :: { [string]: Pet }
 
 for _, e in eggs do
-	local egg: Egg = { id = e.id, name = e.name, price = e.price, rebirths = e.rebirths, color = e.color, spots = e.spots, pets = {} }
+	local egg: Egg = { id = e.id, name = e.name, price = e.price, rebirths = e.rebirths, wild = e.wild, color = e.color, spots = e.spots, pets = {} }
 	for i, c in creatures[e.id] do
 		local rarity = Config.rarityOrder[i]
 		local r = Config.rarities[rarity]
@@ -120,11 +121,11 @@ end
 
 -- Bought with coins, reset by a rebirth. price = first level, growth = factor per level.
 Config.upgrades = {
-	{ id = "slots", name = "Bigger Plot", desc = "+1 creature on your plot", max = 8, price = 150, growth = 5 },
-	{ id = "shell", name = "Tough Shell", desc = "Eggs survive 1 more crack", max = 2, price = 25000, growth = 60 },
-	{ id = "motor", name = "Crane Motor", desc = "Eggs heat up 10% faster", max = 5, price = 500, growth = 8 },
-	{ id = "sensor", name = "Lava Sensor", desc = "Surges are announced 0.05 seconds earlier", max = 5, price = 1000, growth = 9 },
-	{ id = "offline", name = "Night Shift", desc = "+1 hour of coins while you're away", max = 6, price = 2000, growth = 6 },
+	{ id = "slots", name = "Bigger Plot", desc = "+1 creature on your plot", max = 8, price = 200, growth = 5 },
+	{ id = "shell", name = "Tough Shell", desc = "Eggs survive 1 more crack", max = 2, price = 40000, growth = 60 },
+	{ id = "motor", name = "Crane Motor", desc = "Eggs heat up 10% faster", max = 5, price = 800, growth = 8 },
+	{ id = "sensor", name = "Lava Sensor", desc = "Surges are announced 0.02 seconds earlier", max = 5, price = 1500, growth = 9 },
+	{ id = "offline", name = "Night Shift", desc = "+1 hour of coins while you're away", max = 6, price = 3000, growth = 6 },
 } :: { Upgrade }
 Config.upgradeById = {} :: { [string]: Upgrade }
 for _, u in Config.upgrades do
@@ -132,14 +133,14 @@ for _, u in Config.upgrades do
 end
 Config.baseSlots = 4
 Config.bigPlotSlots = 3 -- from the Huge Plot pass
-Config.sensorPerLevel = 0.05
+Config.sensorPerLevel = 0.02
 Config.motorPerLevel = 0.10
 Config.offlineBaseHours = 2
 Config.offlineRate = 0.5 -- share of the normal income while away
 
-Config.rebirthPrice = 2500000
-Config.rebirthGrowth = 8
-Config.rebirthBonus = 0.5 -- +50% coins each
+Config.rebirthPrice = 80000000
+Config.rebirthGrowth = 3
+Config.rebirthBonus = 0.75 -- +75% coins each
 Config.maxRebirths = 20
 
 Config.indexStep = 10 -- every 10 entries in the collection book ...

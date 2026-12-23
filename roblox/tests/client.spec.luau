@@ -42,7 +42,7 @@ local function dip(goal, delay, onFrame)
 end
 
 me.run(0.5)
-check("coins of a new player are on the screen", me.find("$30") ~= nil)
+check("coins of a new player are on the screen", me.find("$55") ~= nil)
 check("a hint tells new players what to do", me.find("Hint") ~= nil)
 check("no shop button before the passes exist", me.find("passes") == nil)
 snap("1-start")

@@ -51,10 +51,13 @@ check("progress halfway", math.abs(Rules.tierProgress((Config.tiers[2].at + Conf
 check("progress at Solar", Rules.tierProgress(9999) == 1)
 for tier = 0, 5 do
 	for _, r in { 0, 0.5, 0.999 } do
-		local s = Rules.nextSurge(tier, r)
-		check("a surge always leaves time to react", s.warn >= 0.6 and s.gap > 0.7 and s.len > 0, s)
+		for _, egg in Config.eggs do
+			local s = Rules.nextSurge(tier, r, nil, egg.id)
+			check("a surge always leaves time to react", s.warn >= Config.minWarn and s.gap > 0.7 and s.len > 0, s.warn)
+		end
 	end
 end
+check("better eggs are wilder", Rules.nextSurge(1, 0.5, nil, "void").warn < Rules.nextSurge(1, 0.5, nil, "pebble").warn)
 check("sensor warns earlier", Rules.nextSurge(3, 0.5, profile({ upgrades = { sensor = 5 } })).warn > Rules.nextSurge(3, 0.5).warn)
 check("cracks", Rules.maxCracks(profile()) == 3 and Rules.maxCracks(profile({ upgrades = { shell = 2 } })) == 5)
 
@@ -77,7 +80,7 @@ check("income counts only the plot", math.abs(Rules.income(rich) - (0.5 + 0.5 * 
 rich.passes.double = true
 check("2x pass", math.abs(Rules.income(rich) - 2 * (0.5 + 120)) < 1e-9)
 rich.rebirths = 2
-check("rebirths", math.abs(Rules.income(rich) - 2 * 2 * 120.5) < 1e-9)
+check("rebirths", math.abs(Rules.income(rich) - (1 + 2 * Config.rebirthBonus) * 2 * 120.5) < 1e-9)
 check("a missing creature is ignored", Rules.income(profile({ equipped = { "ghost" } })) == 0)
 check("offline is limited", Rules.offlineCoins(rich, 1e9) == Rules.offlineCoins(rich, 2 * 3600))
 check("a clock running backwards gives nothing", Rules.offlineCoins(rich, -500) == 0)
@@ -89,10 +92,10 @@ check("broke and empty: first egg is free", Rules.priceFor(profile(), "pebble") 
 check("not free with coins", Rules.priceFor(profile({ coins = 30 }), "pebble") == 25)
 check("not free with a creature", Rules.priceFor(profile({ pets = { a = { id = "pebblit", tier = 0 } } }), "pebble") == 25)
 check("not free while holding an egg", Rules.priceFor(profile({ held = "pebble" }), "pebble") == 25)
-check("only the first egg is ever free", Rules.priceFor(profile(), "mossy") == 300)
+check("only the first egg is ever free", Rules.priceFor(profile(), "mossy") == Config.eggById.mossy.price)
 
 -- Prices, slots, free eggs
-check("upgrade price grows", Rules.upgradePrice("slots", 1) == 750 and Rules.upgradePrice("slots", 0) == 150)
+check("upgrade price grows", Rules.upgradePrice("slots", 1) == Config.upgradeById.slots.price * Config.upgradeById.slots.growth and Rules.upgradePrice("slots", 0) == Config.upgradeById.slots.price)
 check("maxed and unknown upgrades have no price", Rules.upgradePrice("slots", 8) == nil and Rules.upgradePrice("nope", 0) == nil)
 check("slots", Rules.slots(profile({ upgrades = { slots = 2 }, passes = { bigplot = true } })) == 9)
 check("rebirth price", Rules.rebirthPrice(1) == Config.rebirthPrice * Config.rebirthGrowth and Rules.rebirthPrice(Config.maxRebirths) == nil)

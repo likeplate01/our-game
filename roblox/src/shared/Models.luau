@@ -74,6 +74,18 @@ local function part(parent: Instance, o: PartInfo): BasePart
 	return p
 end
 
+-- Makes a model bigger or smaller around its pivot. Not Model:ScaleTo(), because that may also scale the round meshes.
+local function resize(model: Model, k: number)
+	local from = model:GetPivot()
+	for _, p in model:GetDescendants() do
+		if p:IsA("BasePart") then
+			local rel = from:Inverse() * p.CFrame
+			p.Size *= k
+			p.CFrame = from * CFrame.new(rel.Position * k) * (rel - rel.Position)
+		end
+	end
+end
+
 local V = Vector3.new
 local CF = CFrame.new
 local ANG = CFrame.Angles
@@ -394,7 +406,7 @@ function Models.pet(petId: string, tier: number): Model
 		sparkle(root, hex("#fff0a0"), "rbxasset://textures/particles/sparkles_main.dds", 22, 6, 0.9)
 	end
 
-	model:ScaleTo((look.size or 1) * (1 + tier * 0.05))
+	resize(model, (look.size or 1) * (1 + tier * 0.05))
 
 	local gui = Instance.new("BillboardGui")
 	gui.Name = "Tag"
@@ -470,7 +482,7 @@ local function buildPlot(parent: Instance, index: number)
 	end
 	for i = 1, 3 do
 		local e = Models.egg(Config.eggs[i].id)
-		e:ScaleTo(0.52)
+		resize(e, 0.52)
 		e:PivotTo(at(13 + (i - 2) * 2.8, 4.1, 68))
 		e.Name = "ShelfEgg"
 		e.Parent = plot

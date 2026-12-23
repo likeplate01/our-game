@@ -68,7 +68,7 @@ function Player.join(name, userId)
 		end },
 	}
 	local env = table.clone(studio.env)
-	env.game = { GetService = function(_, n) return services[n] or studio.game:GetService(n) end }
+	env.game = { IsLoaded = function() return true end, GetService = function(_, n) return services[n] or studio.game:GetService(n) end }
 	env.TweenInfo = { new = function(t) return { Time = t } end }
 	env.math = math
 	local real = roblox.Instance.new
@@ -187,7 +187,7 @@ local function gui(i)
 	end
 	for _, k in i:GetChildren() do
 		if k:IsA("UICorner") then o.corner = k.CornerRadius.Offset
-		elseif k:IsA("UIStroke") then o.stroke = { k.Thickness, k.Color.R, k.Color.G, k.Color.B, if k.ApplyStrokeMode.Name == "Border" then 1 else 0 }
+		elseif k:IsA("UIStroke") then o.stroke = { if k.Transparency < 1 then k.Thickness else 0, k.Color.R, k.Color.G, k.Color.B, if k.ApplyStrokeMode.Name == "Border" then 1 else 0 }
 		elseif k:IsA("UIScale") then o.scale = k.Scale
 		elseif k:IsA("UIGradient") then o.gradient = true
 		elseif k:IsA("GuiObject") then

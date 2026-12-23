@@ -65,12 +65,14 @@ function Rules.maxCracks(profile: Profile): number
 end
 
 -- gap = quiet seconds before the warning starts, warn = seconds of warning, len = seconds the surge hurts
-function Rules.nextSurge(tier: number, random01: number, profile: Profile?): { gap: number, warn: number, len: number }
+-- eggId = better eggs are wilder and warn a little later
+function Rules.nextSurge(tier: number, random01: number, profile: Profile?, eggId: string?): { gap: number, warn: number, len: number }
 	local t = Rules.tier(tier)
 	local bonus = if profile then level(profile, "sensor") * Config.sensorPerLevel else 0
+	local wild = if eggId then Config.eggById[eggId].wild else 0
 	return {
 		gap = t.gap * (1 + (random01 * 2 - 1) * Config.surgeSpread),
-		warn = math.max(Config.minWarn, t.warn + bonus),
+		warn = math.max(Config.minWarn, t.warn + bonus - wild),
 		len = Config.surgeLength,
 	}
 end

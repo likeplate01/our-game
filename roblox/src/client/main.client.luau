@@ -16,6 +16,9 @@ local Hud = require("./Hud")
 local Panels = require("./Panels")
 local Ambient = require("./Ambient")
 
+if not game:IsLoaded() then
+	game.Loaded:Wait()
+end
 local me = Players.LocalPlayer
 local state: any = nil
 local holding = false

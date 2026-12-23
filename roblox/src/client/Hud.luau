@@ -103,8 +103,10 @@ function Hud.buildDip(root: Instance)
 	local dip = Kit.frame(root, { name = "Dip", size = UDim2.fromScale(1, 1), z = 3 })
 	dip.Visible = false
 	ui.dip = dip
-	ui.edge = Kit.frame(dip, { name = "Edge", size = UDim2.fromScale(1, 1), color = C.red, clear = 1 })
-	ui.edgeStroke = Kit.new("UIStroke", ui.edge, { Color = C.red, Thickness = 0, ApplyStrokeMode = Enum.ApplyStrokeMode.Border })
+	ui.edge = Kit.frame(dip, { name = "Flash", size = UDim2.fromScale(1, 1), color = C.red, clear = 1 })
+	-- Strokes are drawn around the outside of a frame, so this frame is smaller than the screen
+	local border = Kit.frame(dip, { name = "Edge", pos = UDim2.fromOffset(16, 16), size = UDim2.new(1, -32, 1, -32) })
+	ui.edgeStroke = Kit.new("UIStroke", border, { Color = C.red, Thickness = 16, Transparency = 1, ApplyStrokeMode = Enum.ApplyStrokeMode.Border, LineJoinMode = Enum.LineJoinMode.Miter })
 
 	ui.call = Kit.text(dip, { name = "Call", text = "", textSize = 54, pos = UDim2.new(0.5, 0, 0, 74), anchor = Vector2.new(0.5, 0), w = 700, h = 64, outline = 4 })
 	local fuse = Kit.frame(dip, { name = "Fuse", pos = UDim2.new(0.5, 0, 0, 142), anchor = Vector2.new(0.5, 0), w = 420, h = 22, color = C.ink, corner = 11, stroke = C.ink })
@@ -269,8 +271,8 @@ local function stepDip()
 	-- The call: when to hold and when to let go. The bar is empty at the last moment that's still safe.
 	local surge = show.surge
 	local t = now()
-	local text, color, fuse, edge = if show.down or show.ending then "" else "HOLD!", C.white, nil :: number?, 0
-	if surge and not show.ending and t < surge.at + surge.len then
+	local text, color, fuse, edge = if show.down or show.ending then "" else "HOLD!", C.white, nil :: number?, 1
+	if surge and not show.ending and t >= surge.from and t < surge.at + surge.len then
 		local safe = surge.at - show.lift
 		if show.down then
 			text = "LET GO!"
@@ -279,7 +281,7 @@ local function stepDip()
 			text = if t < surge.at then "WAIT..." else "SURGE!"
 			color = C.gold
 		end
-		edge = if t < surge.at then 8 else 18
+		edge = if t < surge.at then 0.5 else 0
 		fuse = math.clamp((safe - t) / math.max(0.05, safe - surge.from), 0, 1)
 	end
 	ui.call.Text = text
@@ -287,7 +289,7 @@ local function stepDip()
 	ui.fuse.Visible = fuse ~= nil
 	ui.fuseFill.Size = UDim2.fromScale(math.max(0.05, fuse or 0), 1)
 	ui.fuseFill.BackgroundColor3 = if (fuse or 0) < 0.35 then C.red else C.gold
-	ui.edgeStroke.Thickness = edge
+	ui.edgeStroke.Transparency = edge
 end
 
 ---------------------------------------------------------------- messages and cards
@@ -391,6 +393,10 @@ function Hud.showBoom(shells: number)
 end
 
 function Hud.showWelcomeBack(coins: number)
+	if ui.panelOpen or card or Dips.mine() then
+		task.delay(1, Hud.showWelcomeBack, coins) -- not now, the player is busy
+		return
+	end
 	local f = openCard(440, 180, 9, C.gold)
 	Kit.text(f, { text = "Welcome back!", textSize = 36, y = 16, w = 440, h = 44, z = 12, outline = 3 })
 	Kit.text(f, { text = "$" .. Rules.short(coins), textSize = 44, y = 62, w = 440, h = 52, textColor = C.gold, z = 12, outline = 3 })
