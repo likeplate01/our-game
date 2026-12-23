@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>Graveyard Shift</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body data-state="menu">
+<canvas id="game" aria-label="Game view"></canvas>
+
+<div id="hud">
+  <div id="hud-left">
+    <div id="hp-bar"><div id="hp-fill"></div><span id="hp-text">100</span></div>
+    <div id="dash-bar"><div id="dash-fill"></div></div>
+  </div>
+  <div id="hud-mid">
+    <div id="wave">Wave 1</div>
+    <div id="left">0 left</div>
+  </div>
+  <div id="hud-right">
+    <div id="score">0</div>
+    <div id="combo"></div>
+  </div>
+  <div id="hud-weapon">
+    <div id="weapon-name">Pistol</div>
+    <div id="ammo"><b id="ammo-mag">12</b><span id="ammo-reserve"></span></div>
+    <div id="weapon-slots"></div>
+  </div>
+  <div id="boss"><span id="boss-name"></span><div id="boss-bar"><div id="boss-fill"></div></div></div>
+  <div id="rage">Double damage</div>
+</div>
+<div id="banner" role="status"><strong id="banner-title"></strong><span id="banner-sub"></span></div>
+
+<div id="corner">
+  <button id="btn-mute" type="button" aria-pressed="false">Sound on</button>
+  <button id="btn-pause" type="button">Pause</button>
+</div>
+
+<div id="touch">
+  <div id="stick-move" class="stick"><i></i></div>
+  <div id="stick-aim" class="stick"><i></i></div>
+  <button id="t-dash" type="button">Dash</button>
+  <button id="t-swap" type="button">Swap</button>
+  <button id="t-reload" type="button">Reload</button>
+</div>
+
+<section id="menu" class="screen">
+  <h1>Graveyard Shift</h1>
+  <p class="lead">Your flashlight works. Nothing else does. Last as many waves as you can.</p>
+  <button id="btn-start" class="primary" type="button">Start</button>
+  <p id="best-line"></p>
+  <dl id="controls">
+    <div><dt>Move</dt><dd>WASD or arrows</dd></div>
+    <div><dt>Aim and shoot</dt><dd>Mouse, hold to fire</dd></div>
+    <div><dt>Dash</dt><dd>Space or Shift</dd></div>
+    <div><dt>Reload</dt><dd>R</dd></div>
+    <div><dt>Switch weapon</dt><dd>1 to 4, or scroll</dd></div>
+    <div><dt>Pause, mute</dt><dd>Esc, M</dd></div>
+  </dl>
+</section>
+
+<section id="upgrade" class="screen">
+  <h2 id="upgrade-title">Wave cleared</h2>
+  <p class="lead">Pick one upgrade.</p>
+  <div id="upgrade-cards"></div>
+</section>
+
+<section id="pause" class="screen">
+  <h2>Paused</h2>
+  <button id="btn-resume" class="primary" type="button">Keep playing</button>
+  <button id="btn-quit" type="button">Quit to menu</button>
+</section>
+
+<section id="over" class="screen">
+  <h2>You died</h2>
+  <p class="lead" id="over-line"></p>
+  <dl id="over-stats"></dl>
+  <button id="btn-again" class="primary" type="button">Play again</button>
+  <button id="btn-menu" type="button">Menu</button>
+</section>
+
+<script src="js/content.js"></script>
+<script src="js/audio.js"></script>
+<script src="js/main.js"></script>
+</body>
+</html>

@@ -1,0 +1,80 @@
+/* OWNER: Agent 2. Agent 1 wrote this starter. Restyle freely, but keep the ids, and keep the
+   body[data-state] rules: js/main.js sets it to menu | playing | upgrade | paused | over. */
+:root { --bone:#e9e3d2; --dim:#a39f90; --amber:#e8b23a; --blood:#c2352b; --ink:#0c0f0d; --line:rgba(233,227,210,.22);
+  --display: Impact, Haettenschweiler, "Arial Narrow Bold", "Liberation Sans Narrow", sans-serif;
+  --body: "Segoe UI", system-ui, -apple-system, Roboto, "Liberation Sans", sans-serif; }
+* { box-sizing:border-box; margin:0; }
+html,body { height:100%; overflow:hidden; background:var(--ink); color:var(--bone); font:16px/1.45 var(--body); user-select:none; -webkit-user-select:none; touch-action:none; }
+canvas { position:fixed; inset:0; width:100%; height:100%; display:block; }
+body[data-state=playing] canvas { cursor:none; }
+
+#hud { position:fixed; inset:0; padding:18px 22px; pointer-events:none; font-variant-numeric:tabular-nums; text-shadow:0 1px 3px #000; }
+body[data-state=menu] #hud { display:none; }
+#hud-left { position:absolute; left:22px; bottom:20px; width:min(250px,42vw); }
+#hp-bar { position:relative; height:26px; background:rgba(0,0,0,.6); border:1px solid var(--line); }
+#hp-fill { height:100%; width:100%; background:var(--blood); transition:width .15s; }
+#hp-text { position:absolute; inset:0; padding-left:9px; font:19px/25px var(--display); letter-spacing:.03em; }
+#dash-bar { height:5px; margin-top:4px; background:rgba(0,0,0,.6); }
+#dash-fill { height:100%; width:100%; background:var(--bone); }
+#hud-mid { position:absolute; top:16px; left:50%; transform:translateX(-50%); text-align:center; }
+#wave { font:28px/1 var(--display); letter-spacing:.03em; }
+#left { color:var(--dim); font-size:14px; margin-top:4px; }
+#hud-right { position:absolute; top:16px; left:22px; }
+#score { font:34px/1 var(--display); }
+#combo { color:var(--amber); font:20px/1.2 var(--display); min-height:24px; }
+#hud-weapon { position:absolute; right:22px; bottom:18px; text-align:right; }
+#weapon-name { color:var(--dim); font-size:15px; }
+#ammo { font-family:var(--display); line-height:1; }
+#ammo-mag { font-size:46px; font-weight:400; }
+#ammo-reserve { font-size:22px; color:var(--dim); margin-left:6px; }
+#ammo.low #ammo-mag { color:var(--blood); }
+#weapon-slots { display:flex; gap:5px; justify-content:flex-end; margin-top:8px; }
+#weapon-slots span { font-size:12px; padding:2px 7px; background:rgba(0,0,0,.6); border:1px solid var(--line); color:var(--dim); }
+#weapon-slots span.on { background:var(--amber); color:#17130a; border-color:var(--amber); text-shadow:none; }
+#boss { position:absolute; top:78px; left:50%; transform:translateX(-50%); width:min(520px,80vw); text-align:center; display:none; font:18px var(--display); }
+#boss.on { display:block; }
+#boss-bar { height:11px; background:rgba(0,0,0,.65); border:1px solid var(--line); margin-top:4px; }
+#boss-fill { height:100%; background:var(--blood); }
+#rage { position:absolute; bottom:22px; left:50%; transform:translateX(-50%); color:var(--amber); font:22px var(--display); display:none; }
+#rage.on { display:block; }
+
+#banner { position:fixed; top:27%; left:0; right:0; text-align:center; pointer-events:none; opacity:0; transition:opacity .3s; text-shadow:0 2px 12px #000; }
+#banner.on { opacity:1; }
+#banner strong { display:block; font:400 clamp(44px,8vw,84px)/1 var(--display); }
+#banner span { font-size:18px; color:var(--amber); }
+
+button { font:inherit; color:var(--bone); background:rgba(12,15,13,.75); border:1px solid var(--line); padding:9px 16px; cursor:pointer; }
+button:hover { border-color:var(--bone); }
+button:focus-visible { outline:3px solid var(--amber); outline-offset:2px; }
+button.primary { background:var(--amber); border-color:var(--amber); color:#17130a; font:26px/1 var(--display); padding:15px 34px; }
+button.primary:hover { background:#f6c654; }
+#corner { position:fixed; top:16px; right:22px; display:flex; gap:8px; z-index:5; }
+#corner button { font-size:13px; padding:6px 11px; }
+body:not([data-state=playing]) #btn-pause { display:none; }
+
+.screen { position:fixed; inset:0; display:none; flex-direction:column; justify-content:center; align-items:flex-start; gap:18px; padding:6vh clamp(24px,9vw,140px); background:linear-gradient(90deg,rgba(8,10,9,.94),rgba(8,10,9,.62)); overflow:auto; }
+body[data-state=menu] #menu, body[data-state=upgrade] #upgrade, body[data-state=paused] #pause, body[data-state=over] #over { display:flex; }
+.screen h1 { font:400 clamp(54px,11vw,132px)/.92 var(--display); max-width:8ch; }
+.screen h2 { font:400 clamp(42px,7vw,80px)/1 var(--display); }
+.lead { max-width:44ch; font-size:19px; color:#cfc9b8; }
+#best-line { color:var(--amber); }
+#controls { display:grid; grid-template-columns:repeat(3,auto); gap:10px 34px; margin-top:12px; font-size:14px; }
+dt { color:var(--dim); } dd { color:var(--bone); }
+#upgrade-cards { display:grid; grid-template-columns:repeat(3,minmax(0,250px)); gap:14px; width:100%; }
+.card { text-align:left; padding:20px; min-height:140px; display:flex; flex-direction:column; gap:7px; background:#171c18; }
+.card:hover { background:#222a24; border-color:var(--amber); }
+.card b { font:400 26px/1.1 var(--display); }
+.card small { margin-top:auto; color:var(--dim); }
+#over-stats { display:flex; gap:34px; } #over-stats dd { font:34px/1.1 var(--display); }
+
+#touch { display:none; }
+body.touch[data-state=playing] #touch { display:block; }
+.stick { position:fixed; bottom:92px; width:124px; height:124px; border-radius:50%; border:2px solid var(--line); background:rgba(0,0,0,.25); pointer-events:none; }
+#stick-move { left:22px; } #stick-aim { right:22px; }
+.stick i { position:absolute; left:37px; top:37px; width:50px; height:50px; border-radius:50%; background:rgba(233,227,210,.4); }
+#touch button { position:fixed; bottom:236px; min-width:66px; min-height:46px; padding:8px 10px; }
+#t-dash { left:22px; } #t-swap { right:22px; } #t-reload { right:98px; }
+body.touch #controls { display:none; }
+@media (max-width:720px) { #controls { grid-template-columns:repeat(2,auto); } #upgrade-cards { grid-template-columns:1fr; } .card { min-height:0; }
+  #ammo-mag { font-size:34px; } #hud-mid { top:58px; } #boss { top:114px; } #over-stats { flex-wrap:wrap; } }
+@media (prefers-reduced-motion:reduce) { * { transition:none !important; } }
