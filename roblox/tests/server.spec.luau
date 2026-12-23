@@ -1,6 +1,7 @@
 -- OWNER: Agent 1. Runs the real server with fake players. Usage (inside roblox/): lune run tests/server.spec.luau
 local process = require("@lune/process")
 local serde = require("@lune/serde")
+local roblox = require("@lune/roblox")
 local studio = require("./studio")
 local passed, failed = 0, 0
 local function check(name, ok, extra)
@@ -140,6 +141,11 @@ studio.run(0.1)
 check("nobody can collect on someone else's plot", states.Bob.coins == Config.startCoins, states.Bob.coins)
 check("two players get two plots", states.Bob.plot ~= states.Ann.plot)
 
+studio.eventOf(world.Volcano.Lava, "Touched"):Fire(studio.characters[bob].PrimaryPart)
+studio.run(0.1)
+local home = world.Plots:FindFirstChild(tostring(states.Bob.plot)).Spawn.CFrame.Position
+check("falling into the lava sends you home", (studio.characters[bob].PrimaryPart.CFrame.Position - home).Magnitude < 6)
+
 -- boom and shells
 send(bob, "BuyEgg", "pebble")
 send(bob, "StartDip")
@@ -231,6 +237,12 @@ end
 check("the volcano throws eggs", folder ~= nil and #folder:GetChildren() == 6, folder and #folder:GetChildren())
 if folder then
 	local shells = states.Cem.shells
+	local inside = true
+	for _, egg in folder:GetChildren() do
+		local r = (egg:FindFirstChild("Touch").CFrame.Position * roblox.Vector3.new(1, 0, 1)).Magnitude
+		inside = inside and r > 45 and r < 130
+	end
+	check("eruption eggs land on the map, not in the pit", inside)
 	for _, egg in folder:GetChildren() do
 		studio.eventOf(egg:FindFirstChild("Touch"), "Touched"):Fire(studio.characters[cem].PrimaryPart)
 	end

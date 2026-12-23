@@ -111,6 +111,7 @@ local game = Instance.new("DataModel")
 local Players, Workspace = game:GetService("Players"), game:GetService("Workspace")
 local ReplicatedStorage, RunService = game:GetService("ReplicatedStorage"), game:GetService("RunService")
 studio.game, studio.Players, studio.workspace = game, Players, Workspace
+local CFrame, Vector3 = roblox.CFrame, roblox.Vector3
 local list = {} -- players
 local signals: { [string]: any } = {}
 local added, removing, closers = signal(), signal(), {}
@@ -154,15 +155,6 @@ method("Players", "GetPlayerFromCharacter", function(_, c)
 	return nil
 end)
 studio.characters = {} :: any
-property("Player", "Character", function(self)
-	for p, c in studio.characters do
-		if p == self then
-			return c
-		end
-	end
-	return nil
-end)
-property("Player", "RespawnLocation", function() return nil end)
 property("Player", "CharacterAdded", function(self) return eventOf(self, "CharacterAdded") end)
 method("Player", "Kick", function(self, text)
 	studio.kicked[self.Name] = text
@@ -172,6 +164,7 @@ property("RunService", "Heartbeat", function() return heartbeat end)
 method("RunService", "IsServer", function() return true end)
 method("RunService", "IsClient", function() return false end)
 method("RunService", "IsStudio", function() return false end)
+property("BasePart", "AssemblyLinearVelocity", function() return Vector3.zero end)
 property("BasePart", "Touched", function(self) return eventOf(self, "Touched") end)
 property("RemoteEvent", "OnServerEvent", function(self) return eventOf(self, "OnServerEvent") end)
 studio.received = signal() -- (player, remoteName, ...) everything the server sends
@@ -204,7 +197,6 @@ function studio.fireServer(player, name, ...)
 end
 
 -- Bounding boxes and pivots: good enough for parts that are only turned by quarter turns
-local CFrame, Vector3 = roblox.CFrame, roblox.Vector3
 local function bounds(model)
 	local lo, hi = Vector3.new(1e9, 1e9, 1e9), Vector3.new(-1e9, -1e9, -1e9)
 	for _, p in model:GetDescendants() do
@@ -311,36 +303,6 @@ local function load(path)
 	return loaded[path]
 end
 studio.load = load
-if not fs.isFile("src/shared/Models.luau") then
-	-- Until the real models exist: plain blocks with the agreed names
-	local function part(name, parent, x, y, z)
-		local p = Instance.new("Part")
-		p.Name, p.Anchored = name, true
-		p.CFrame = roblox.CFrame.new(x, y, z)
-		p.Parent = parent
-		return p
-	end
-	local function creature(name)
-		local m = Instance.new("Model")
-		m.Name = name
-		m.PrimaryPart = part("Body", m, 0, 0, 0)
-		return m
-	end
-	loaded["src/shared/Models.luau"] = { egg = creature, pet = creature, buildWorld = function()
-		local world = Instance.new("Model")
-		world.Name = "World"
-		local volcano, plots = Instance.new("Model"), Instance.new("Folder")
-		volcano.Name, plots.Name, volcano.Parent, plots.Parent = "Volcano", "Plots", world, world
-		part("Cone", volcano, 0, 0, 0)
-		for i = 1, 8 do
-			local plot, pads = Instance.new("Model"), Instance.new("Folder")
-			plot.Name, pads.Name, pads.Parent, plot.Parent = tostring(i), "Pads", plot, plots
-			for _, n in { "Spawn", "Collect", "Sign", "Station" } do part(n, plot, i * 50, 0, 80) end
-			for k = 1, 15 do part(tostring(k), pads, i * 50 + k, 0, 90) end
-		end
-		return world
-	end }
-end
 local shared = Instance.new("Folder")
 shared.Name = "Shared"
 for _, name in { "Config", "Rules", "Net", "Models" } do
@@ -385,6 +347,7 @@ function studio.join(name, userId)
 	c.PrimaryPart = root
 	c.Parent = Workspace
 	studio.characters[p] = c
+	pcall(function() p.Character = c end)
 	added:Fire(p)
 	return p
 end

@@ -16,9 +16,8 @@ local plotCount = 0
 
 function World.build()
 	root = Models.buildWorld()
-	if root.Parent == nil then
-		root.Parent = workspace
-	end
+	root.Parent = workspace
+	Models.setupLighting()
 	plotCount = #(root :: any).Plots:GetChildren()
 	for i = 1, plotCount do
 		shown[i] = {}
@@ -49,22 +48,23 @@ end
 
 function World.setSign(index: number, player: Player?)
 	local plot = World.plot(index)
-	plot:SetAttribute("OwnerId", if player then player.UserId else 0)
+	plot:SetAttribute("Owner", if player then player.UserId else 0)
 	plot:SetAttribute("OwnerName", if player then player.DisplayName else "")
-	local sign = plot:FindFirstChild("Sign")
-	local label = sign and sign:FindFirstChildWhichIsA("TextLabel", true)
-	if label then
-		label.Text = if player then player.DisplayName .. "'s lava lab" else "Free plot"
-	end
+	plot:SetAttribute("Egg", nil)
+	plot.Sign.Board.Owner.Text = if player then player.DisplayName else "Free plot"
+	World.setNumbers(index, nil, nil)
 end
 
--- Puts a model on top of a part, whatever its pivot is.
-local function standOn(model: Model, part: BasePart)
-	model:PivotTo(part.CFrame)
-	local box, size = model:GetBoundingBox()
-	local bottom = box.Position.Y - size.Y / 2 -- box is a CFrame
-	local top = part.CFrame.Position.Y + part.Size.Y / 2
-	model:PivotTo(model:GetPivot() + Vector3.new(0, top - bottom, 0))
+-- What everyone can read on the plot
+function World.setNumbers(index: number, income: string?, bank: string?)
+	local plot = World.plot(index)
+	plot.Sign.Board.Income.Text = if income then "$" .. income .. " per second" else ""
+	plot.Collect.Bank.Amount.Text = "$" .. (bank or "0")
+end
+
+-- Players who join in the middle of a dip see the egg because of this
+function World.setEgg(index: number, eggId: string?)
+	World.plot(index):SetAttribute("Egg", eggId)
 end
 
 -- Shows exactly the equipped creatures. Only models that changed are rebuilt.
@@ -86,7 +86,7 @@ function World.showPets(index: number, profile: any?)
 			model:SetAttribute("Pet", pet.id)
 			model:SetAttribute("Tier", pet.tier)
 			model:SetAttribute("Uid", uid)
-			standOn(model, pads:FindFirstChild(tostring(i)))
+			model:PivotTo(pads:FindFirstChild(tostring(i)):GetAttribute("Stand"))
 			model.Parent = plot
 			now[i] = { key = key, model = model }
 		end
@@ -99,14 +99,10 @@ function World.showPets(index: number, profile: any?)
 end
 
 function World.spawnCharacter(player: Player, character: Model, index: number)
-	local spawnPart = World.plot(index):FindFirstChild("Spawn") :: BasePart
-	if spawnPart:IsA("SpawnLocation") then
-		player.RespawnLocation = spawnPart
-	end
 	character:WaitForChild("HumanoidRootPart", 10)
 	task.wait() -- Roblox places the character once itself, so wait until that has happened
 	if character.Parent then
-		character:PivotTo(spawnPart.CFrame + Vector3.new(0, spawnPart.Size.Y / 2 + 4, 0))
+		World.sendHome(player, index)
 	end
 end
 
@@ -120,22 +116,46 @@ function World.near(player: Player, index: number, partName: string, distance: n
 	return (character:GetPivot().Position - part:GetPivot().Position).Magnitude <= distance
 end
 
-function World.onCollectPad(index: number, callback: (player: Player) -> ())
-	local pad = World.plot(index):FindFirstChild("Collect") :: any
-	local part = if pad:IsA("BasePart") then pad else pad:FindFirstChildWhichIsA("BasePart", true)
-	part.Touched:Connect(function(hit: BasePart)
+-- Calls back whenever the owner of a plot steps on its green pad
+function World.onCollectPad(callback: (player: Player) -> ())
+	for i = 1, plotCount do
+		World.plot(i).Collect.Touched:Connect(function(hit: BasePart)
+			local player = Players:GetPlayerFromCharacter(hit.Parent :: any)
+			if player and plotOwner[i] == player then
+				callback(player)
+			end
+		end)
+	end
+end
+
+-- Whoever falls into the lava is put back onto their plot. Nobody dies.
+function World.onLava(callback: (player: Player) -> ())
+	local busy: { [Player]: boolean } = {}
+	;(root :: any).Volcano.Lava.Touched:Connect(function(hit: BasePart)
 		local player = Players:GetPlayerFromCharacter(hit.Parent :: any)
-		if player and plotOwner[index] == player then
+		if player and not busy[player] then
+			busy[player] = true
 			callback(player)
+			task.wait(0.5)
+			busy[player] = nil
 		end
 	end)
+end
+
+function World.sendHome(player: Player, index: number)
+	local character = player.Character
+	if character then
+		local body = character.PrimaryPart
+		if body then
+			body.AssemblyLinearVelocity = Vector3.zero
+		end
+		character:PivotTo(World.plot(index).Spawn.CFrame + Vector3.new(0, 4, 0))
+	end
 end
 
 -- Throws eggs across the map. onPick returns true if the player got something for it.
 function World.throwEggs(count: number, seconds: number, onPick: (player: Player) -> boolean)
 	local volcano = (root :: any):FindFirstChild("Volcano")
-	local center, size = volcano:GetBoundingBox()
-	local inner = math.max(size.X, size.Z) / 2
 	local folder = Instance.new("Folder")
 	folder.Name = "EruptionEggs"
 	folder.Parent = workspace
@@ -147,10 +167,10 @@ function World.throwEggs(count: number, seconds: number, onPick: (player: Player
 		if made >= count then
 			break
 		end
-		local angle, radius = math.random() * math.pi * 2, inner + 6 + math.random() * 60
-		local from = center.Position + Vector3.new(math.cos(angle) * radius, 200, math.sin(angle) * radius)
+		local angle, radius = math.random() * math.pi * 2, Models.PIT + 10 + math.random() * (Models.EDGE - Models.PIT - 24)
+		local from = Vector3.new(math.cos(angle) * radius, 60, math.sin(angle) * radius)
 		local hit = workspace:Raycast(from, Vector3.new(0, -500, 0), params)
-		if hit and hit.Normal.Y > 0.9 and not hit.Instance:IsDescendantOf(volcano) then
+		if hit and hit.Normal.Y > 0.9 and hit.Position.Y < 3 and not hit.Instance:IsDescendantOf(volcano) then
 			made += 1
 			local egg: Model = Models.egg("pebble")
 			egg.Name = "LavaEgg"

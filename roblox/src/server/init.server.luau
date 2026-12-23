@@ -117,6 +117,7 @@ local function finishDip(s: Session, event: any)
 	end
 	tellAll(s, event)
 	s.dip = nil
+	World.setEgg(s.plot, nil)
 	sendState(s)
 	if event.pet then
 		local pet = Config.petById[event.pet]
@@ -227,6 +228,7 @@ on("StartDip", 3, function(s)
 		return random:NextNumber()
 	end, now())
 	s.dip = dip
+	World.setEgg(s.plot, dip.egg)
 	Net.event("Dip"):FireAllClients(startInfo(s, dip))
 	sendState(s)
 end)
@@ -471,16 +473,19 @@ local function leave(player: Player)
 end
 
 World.build()
-for i = 1, Players.MaxPlayers do
-	if World.plot(i) then
-		World.onCollectPad(i, function(player)
-			local s = sessions[player]
-			if s then
-				collect(s)
-			end
-		end)
+World.onCollectPad(function(player)
+	local s = sessions[player]
+	if s then
+		collect(s)
 	end
-end
+end)
+World.onLava(function(player)
+	local s = sessions[player]
+	if s then
+		World.sendHome(player, s.plot)
+		toast(player, "Eggs like lava. You don't.", "info")
+	end
+end)
 Players.PlayerAdded:Connect(join)
 Players.PlayerRemoving:Connect(leave)
 for _, player in Players:GetPlayers() do
@@ -508,14 +513,13 @@ task.spawn(function() -- autosave
 	end
 end)
 
-task.spawn(function() -- keeps the leaderboard moving for players with auto collect
+task.spawn(function() -- keeps the numbers on the plots and the leaderboard moving
 	while true do
-		task.wait(2)
+		task.wait(1)
 		for _, s in sessions do
-			if s.profile.passes.autocollect then
-				settle(s)
-				updateStats(s)
-			end
+			settle(s)
+			updateStats(s)
+			World.setNumbers(s.plot, Rules.short(Rules.income(s.profile)), Rules.short(s.profile.bank))
 		end
 	end
 end)
