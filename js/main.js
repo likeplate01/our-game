@@ -24,7 +24,7 @@ function resize() {
 addEventListener('resize', resize); resize();
 
 /* ---------- state ---------- */
-let state = 'menu', P, zombies, bullets, acids, parts, floats, drops, flashes, queue, spawnT, spawnGap, hpScale;
+let state = 'menu', P, zombies, bullets, acids, parts, floats, drops, flashes, queue, spawnT, spawnGap, hpScale = 1, dmgScale = 1, speedScale = 1;
 let wave = 0, score = 0, kills = 0, combo = 0, comboT = 0, time = 0, shake = 0, hurt = 0, clearT = -1, groanT = 2, runTime = 0;
 const cam = { x: 0, y: 0 };
 let best = 0, muted = false;
@@ -123,7 +123,7 @@ function startGame() {
 }
 function nextWave() {
   wave++; clearT = -1;
-  const w = C.wave(wave); queue = []; hpScale = w.hpScale || 1;
+  const w = C.wave(wave); queue = []; hpScale = w.hpScale || 1; dmgScale = w.dmgScale || 1; speedScale = w.speedScale || 1;
   const bosses = [];
   for (const [type, n] of w.groups) for (let i = 0; i < n; i++) (C.zombies[type].special === 'boss' ? bosses : queue).push(type);
   for (let i = queue.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); const t = queue[i]; queue[i] = queue[j]; queue[j] = t; }
@@ -151,7 +151,7 @@ function spawn(type, x, y) {
     }
   }
   const hp = d.hp * hpScale;
-  const z = { type, d, x, y, r: d.radius, hp, maxHp: hp, speed: d.speed * rand(0.88, 1.12), angle: rand(0, TAU), dir: 0, kx: 0, ky: 0,
+  const z = { type, d, x, y, r: d.radius, hp, maxHp: hp, speed: d.speed * speedScale * rand(0.88, 1.12), damage: d.damage * dmgScale, angle: rand(0, TAU), dir: 0, kx: 0, ky: 0,
     phase: rand(0, TAU), hit: 0, atk: 0, wind: 0, cd: rand(0.5, 2), think: rand(0, 0.2), direct: false, fuse: -1,
     mode: 'walk', modeT: rand(3, 5), called: false, sx: x, sy: y, stuckT: 1, side: 0, sideT: 0, tone: rand(-10, 10) };
   zombies.push(z); return z;
@@ -165,7 +165,7 @@ function waveDone() {
   three.forEach((u, i) => {
     const b = document.createElement('button'); b.type = 'button'; b.className = 'card'; b.dataset.id = u.id;
     const n = document.createElement('b'), t = document.createElement('span'), s = document.createElement('small');
-    n.textContent = u.name; t.textContent = u.desc; s.textContent = 'Press ' + (i + 1) + '. Level ' + (P.taken[u.id] || 0) + ' of ' + u.max;
+    n.textContent = u.name; t.textContent = u.desc; s.textContent = (input.touch ? '' : 'Press ' + (i + 1) + '. ') + 'Level ' + (P.taken[u.id] || 0) + ' of ' + u.max;
     b.append(n, t, s); b.onclick = () => choose(u); box.append(b);
   });
   shownAt = performance.now();
@@ -233,7 +233,7 @@ function killZombie(z, a) {
   burst(z.x, z.y, 14, '#7a1612', 260, 5); splat(z.x, z.y, z.r * 1.3); sfx('zombie_die', z.x, z.y, 0.8);
   gx.save(); gx.globalAlpha = 0.85; gx.translate(z.x + Math.cos(a) * 8, z.y + Math.sin(a) * 8); gx.rotate(a + Math.PI); drawBody(gx, z, 0, true); gx.restore();
   if (z.d.special === 'split' && z.d.splitInto) { const [kid, n] = z.d.splitInto; for (let i = 0; i < n; i++) { const q = a + TAU * i / n, k = spawn(kid, z.x + Math.cos(q) * z.r * 0.7, z.y + Math.sin(q) * z.r * 0.7); pushOut(k, k.r); k.kx = Math.cos(q) * 190; k.ky = Math.sin(q) * 190; k.angle = q; k.cd = 0.6; k.atk = 0.5; } }
-  if (z.d.special === 'explode') explode(z.x, z.y, 115, 90, z.d.damage);
+  if (z.d.special === 'explode') explode(z.x, z.y, 115, 90, z.damage);
   if (z.d.special === 'boss') { shake = 18; for (let i = 0; i < 5; i++) drop(z.x + rand(-50, 50), z.y + rand(-50, 50), i < 2 ? 'health' : i < 4 ? 'ammo' : 'rage'); return; }
   const r = Math.random(), need = P.hp < P.maxHp * 0.4 ? 0.11 : 0.055;
   if (r < need) drop(z.x, z.y, 'health'); else if (r < need + 0.12) drop(z.x, z.y, wave > 1 ? 'ammo' : 'health'); else if (r < need + 0.135) drop(z.x, z.y, 'rage');
@@ -323,7 +323,7 @@ function updateZombies(dt) {
     // Special moves
     if (z.d.special === 'spit' && z.direct && d < 390) {
       face = toP; if (d < 330) sp = 0;
-      if (z.cd <= 0) { z.cd = rand(1.9, 2.7); const v = 330; acids.push({ x: z.x + Math.cos(toP) * z.r, y: z.y + Math.sin(toP) * z.r, vx: Math.cos(toP) * v, vy: Math.sin(toP) * v, t: 1.6, dmg: z.d.damage }); sfx('spit', z.x, z.y); }
+      if (z.cd <= 0) { z.cd = rand(1.9, 2.7); const v = 330; acids.push({ x: z.x + Math.cos(toP) * z.r, y: z.y + Math.sin(toP) * z.r, vx: Math.cos(toP) * v, vy: Math.sin(toP) * v, t: 1.6, dmg: z.damage }); sfx('spit', z.x, z.y); }
     } else if (z.d.special === 'explode') {
       if (z.fuse < 0 && d < 78 && z.direct) z.fuse = 0.6;
       if (z.fuse >= 0) { z.fuse -= dt; sp *= 0.45; if (z.fuse < 0) { killZombie(z, toP); if (state !== 'playing') return; continue; } }
@@ -337,7 +337,7 @@ function updateZombies(dt) {
     // Bite: a short wind-up, so you can back away in time
     const reach = z.r + P.r + 7;
     if (z.d.special !== 'explode') {
-      if (z.wind > 0) { z.wind -= dt; sp *= 0.35; if (z.wind <= 0 && d < reach + 8) { hurtPlayer(z.d.damage); if (state !== 'playing') return; } }
+      if (z.wind > 0) { z.wind -= dt; sp *= 0.35; if (z.wind <= 0 && d < reach + 8) { hurtPlayer(z.damage); if (state !== 'playing') return; } }
       else if (z.atk > 0) z.atk -= dt; else if (d < reach) { z.wind = z.mode === 'charge' ? 0.01 : 0.28; z.atk = 0.75; }
     }
     if (d < z.r + P.r) sp = 0;
@@ -560,7 +560,7 @@ function resume() { if (state === 'paused') { setState('playing'); A.music(zombi
 addEventListener('blur', () => { release(); pause(); }); document.addEventListener('visibilitychange', () => { if (document.hidden) pause(); });
 function showMute() { $('btn-mute').textContent = muted ? 'Sound off' : 'Sound on'; $('btn-mute').setAttribute('aria-pressed', muted); }
 function mute() { muted = !muted; A.setMuted(muted); showMute(); try { localStorage.setItem('gs_muted', muted ? '1' : '0'); } catch (e) {} }
-function toMenu() { setState('menu'); A.music('menu'); showBest(); zombies = []; bullets = []; acids = []; parts = []; floats = []; drops = []; flashes = []; queue = []; P = null; }
+function toMenu() { setState('menu'); $('touch-help').hidden = !input.touch; A.music('menu'); showBest(); zombies = []; bullets = []; acids = []; parts = []; floats = []; drops = []; flashes = []; queue = []; P = null; }
 function showBest() { $('best-line').textContent = best ? 'Best score: ' + best.toLocaleString('en') : ''; }
 $('btn-start').onclick = $('btn-again').onclick = e => { e.currentTarget.blur(); startGame(); }; $('btn-resume').onclick = resume; $('btn-quit').onclick = $('btn-menu').onclick = toMenu; $('btn-pause').onclick = pause; $('btn-mute').onclick = e => { mute(); e.currentTarget.blur(); };
 // Touch: left half of the screen moves, right half aims and fires
