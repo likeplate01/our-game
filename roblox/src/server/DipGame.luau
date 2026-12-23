@@ -17,13 +17,14 @@ local GRACE = 0.3 -- how late a button press may arrive and still count at the m
 local LIFT = 0.25 -- seconds until the egg has left the lava after letting go
 local SINK = 0.12 -- seconds until the egg touches the lava after pressing
 local MIN_OVERLAP = 0.05 -- shorter contact with a surge than this doesn't count
+local LEAD = 0.2 -- surges are sent this much before the warning is shown, so slow internet doesn't shorten it
 local IDLE_LIMIT = 45 -- egg hanging in the air this long is hatched automatically
 local MAX_TIER = 5
 
 local DipGame = { GRACE = GRACE, SINK = SINK, MAX_TIER = MAX_TIER }
 
 local function planSurge(dip: Dip, after: number)
-	local s = dip.rules.nextSurge(dip.tier, dip.rng(), dip.profile)
+	local s = dip.rules.nextSurge(dip.tier, dip.rng(), dip.profile, dip.egg)
 	local warnAt = after + math.max(0.1, s.gap)
 	dip.surge = { warnAt = warnAt, at = warnAt + s.warn, len = s.len, told = false }
 end
@@ -62,7 +63,9 @@ function DipGame.hold(dip: Dip, down: boolean, t: number, now: number): Event?
 	dip.lastMove = t
 	dip.down = down
 	if down then
-		table.insert(dip.spans, { from = t + SINK, to = nil })
+		-- Never overlap the span before it, or tapping very fast would heat the egg twice at the same time
+		local before = dip.spans[#dip.spans]
+		table.insert(dip.spans, { from = math.max(t + SINK, if before then before.to or 0 else 0), to = nil })
 	else
 		local span = dip.spans[#dip.spans]
 		span.to = math.max(span.from, t + dip.lift)
@@ -99,9 +102,9 @@ function DipGame.step(dip: Dip, now: number): { Event }
 		return events
 	end
 	local s = dip.surge
-	if not s.told and now >= s.warnAt then
+	if not s.told and now >= s.warnAt - LEAD then
 		s.told = true
-		table.insert(events, { phase = "surge", at = s.at, len = s.len })
+		table.insert(events, { phase = "surge", at = s.at, len = s.len, warnAt = s.warnAt })
 	end
 	-- Judge a little late, so a "let go" that was pressed in time but travelled slowly still counts.
 	if now >= s.at + s.len + GRACE then

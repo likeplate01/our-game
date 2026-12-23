@@ -61,6 +61,11 @@ do
 	check("a faked early press gives no extra heat", d.heat <= 0.5, d.heat)
 	DipGame.hold(d, false, 99999, 1.2)
 	check("a faked future release is cut to now", d.spans[1].to <= 1.2 + d.lift + 1e-9)
+	-- An auto clicker must not heat faster than holding
+	d = DipGame.new("pebble", Rules, blank, half, 0)
+	for k = 1, 60 do DipGame.hold(d, k % 2 == 1, k / 60, k / 60) end
+	DipGame.step(d, 1.2)
+	check("tapping like mad heats no faster than holding", d.heat <= 1.2, d.heat)
 end
 
 ---------------------------------------------------------------- the whole server
