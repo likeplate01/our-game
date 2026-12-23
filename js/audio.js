@@ -1,5 +1,5 @@
 // OWNER: Agent 2. All sound is made in code, there are no audio files.
-// Sounds: pistol smg shotgun rifle reload empty hit zombie_die zombie_groan spit explosion
+// Sounds: pistol smg shotgun rifle launcher reload empty hit zombie_die zombie_groan spit explosion
 //         player_hurt dash pickup wave_start wave_clear upgrade game_over
 // Moods for music(): 'menu' | 'calm' | 'fight' | 'boss' | 'off'
 //
@@ -98,6 +98,16 @@
         return function (t) {   // the tail is the shot rolling away between the buildings
           tail.run(noise(), slide(1500, 260, t / 0.8), 0.8);
           return shot(t) + tail.lp * (fade(t - 0.09, 6) * 0.32 + fade(t - 0.21, 6) * 0.2) * (1 - t / 0.85);
+        };
+      }
+    },
+    launcher: {   // a hollow "thoomp", the bang comes when it lands
+      dur: 0.36, level: 0.6, n: 2, max: 2, gap: 0.05,
+      make: function () {
+        var o = new Osc(), tube = new Filter(), r = rand(0.95, 1.05);
+        return function (t) {
+          tube.run(noise(), slide(900, 210, t / 0.12) * r, 4);
+          return o.sin(slide(240, 58, t / 0.11) * r) * fade(t, 15) + tube.bp * fade(t, 17) * 1.5;
         };
       }
     },
