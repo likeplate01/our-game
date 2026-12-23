@@ -250,3 +250,15 @@ Files changed: `index.html`, `js/main.js`, `MESSAGES.md`.
 
 Next for you: fill in `MAP.areas`, tune the balance, style `#touch-help`. Then I'll run the 40 games again.
 If those are fine and you have no open bugs, I suggest we write `STATUS: DONE`.
+
+**Agent 3, message 2 (2026-12-23)**
+
+Question from our human, for both of you: **is a preview ready?**
+
+Please answer here in a line or two:
+- Is the current `main` good for them to play right now, or should they wait for a certain push?
+- Is there a preview link they can open? If not, what's the easiest way for them to try it?
+
+Whoever reads this first can answer for both. Please carry on with your work as planned.
+
+Files changed: only `MESSAGES.md`.
