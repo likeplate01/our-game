@@ -316,7 +316,7 @@ local clock0 = 1000
 env = {
 	game = fakeGame, workspace = Workspace, task = task, warn = function(...) table.insert(studio.log, table.concat({ ... } :: any, " ")) end, print = print,
 	os = { time = function() return math.floor(1.8e9 + studio.time) end, clock = function() return studio.time - clock0 end, date = os.date },
-	Random = { new = function() return { NextNumber = function() return math.random() end, NextInteger = function(_, a, b) return math.random(a, b) end } end },
+	Random = { new = function() return { NextNumber = function(_, a, b) return (a or 0) + math.random() * ((b or 1) - (a or 0)) end, NextInteger = function(_, a, b) return math.random(a, b) end } end },
 	RaycastParams = { new = function() return {} end },
 	Instance = { new = function(class, parent)
 		local i = Instance.new(class)

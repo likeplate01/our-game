@@ -519,7 +519,7 @@ task.spawn(function() -- keeps the numbers on the plots and the leaderboard movi
 		for _, s in sessions do
 			settle(s)
 			updateStats(s)
-			World.setNumbers(s.plot, Rules.short(Rules.income(s.profile)), Rules.short(s.profile.bank))
+			World.setIncome(s.plot, Rules.short(Rules.income(s.profile)))
 		end
 	end
 end)

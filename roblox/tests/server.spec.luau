@@ -199,7 +199,7 @@ check("a failed load never destroys the save", saved(1).data.coins == 777, saved
 -- rebirth keeps the best creature
 s = saved(1)
 s.lock = nil
-s.data.coins, s.data.pets, s.data.equipped = 9e6, { a = { id = "geodon", tier = 5 }, b = { id = "pebblit", tier = 0 } }, { "b" }
+s.data.coins, s.data.pets, s.data.equipped = Rules.rebirthPrice(0) + 5, { a = { id = "geodon", tier = 5 }, b = { id = "pebblit", tier = 0 } }, { "b" }
 s.data.upgrades = { slots = 2 }
 studio.stores.Players_v1.u1 = serde.encode("json", s)
 ann = enter("Ann", 1)

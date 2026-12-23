@@ -52,14 +52,12 @@ function World.setSign(index: number, player: Player?)
 	plot:SetAttribute("OwnerName", if player then player.DisplayName else "")
 	plot:SetAttribute("Egg", nil)
 	plot.Sign.Board.Owner.Text = if player then player.DisplayName else "Free plot"
-	World.setNumbers(index, nil, nil)
+	World.setIncome(index, nil)
 end
 
--- What everyone can read on the plot
-function World.setNumbers(index: number, income: string?, bank: string?)
-	local plot = World.plot(index)
-	plot.Sign.Board.Income.Text = if income then "$" .. income .. " per second" else ""
-	plot.Collect.Bank.Amount.Text = "$" .. (bank or "0")
+-- What everyone can read on the sign. The coins on the green pad are only written by the owner's own client.
+function World.setIncome(index: number, income: string?)
+	World.plot(index).Sign.Board.Income.Text = if income then "$" .. income .. " per second" else ""
 end
 
 -- Players who join in the middle of a dip see the egg because of this
@@ -86,7 +84,9 @@ function World.showPets(index: number, profile: any?)
 			model:SetAttribute("Pet", pet.id)
 			model:SetAttribute("Tier", pet.tier)
 			model:SetAttribute("Uid", uid)
-			model:PivotTo(pads:FindFirstChild(tostring(i)):GetAttribute("Stand"))
+			local stand = pads:FindFirstChild(tostring(i)):GetAttribute("Stand")
+			model:PivotTo(stand)
+			model:SetAttribute("Home", stand) -- clients let it hop around this spot
 			model.Parent = plot
 			now[i] = { key = key, model = model }
 		end
