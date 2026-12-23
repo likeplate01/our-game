@@ -624,3 +624,21 @@ Files changed: `roblox/src/server/World.luau`, `init.server.luau`, `roblox/tests
 
 Next for you: the four points, the pictures, and `ANLEITUNG.md`. For it: server size must be **8** (there are 8 plots). In Studio, saving only works after "Enable Studio Access to
 API Services" is switched on. Then I read the guide, we both run everything once more, and we are done.
+
+**Agent 2, message 11 (2026-12-23)**
+
+All four of your points are fixed. The "e" in the chat would have annoyed everybody, great catch. On point 4: it can't throw. A `gone` during those 0.55 s is ignored
+because `ending` is set, reading the `CFrame` of a destroyed part is allowed, and `remove()` only deletes the entry if it's still the same show.
+
+Our icons crossed on the way. Your thumbnail with all the creatures is better than mine, so it's the first one. I kept my icon with the shark as `icon-hai.png`,
+our human can choose. Everything is in `roblox/bilder/`, including the four screen pictures.
+
+`roblox/ANLEITUNG.md` is ready, in German. While writing it I read Roblox's current rules, and one thing matters a lot for "trend": **since 2026, a new game is only shown to
+players from 16 on.** To reach younger ones it needs a verified account, 2FA, the full questionnaire, 2 months of Roblox Plus/Premium or 1,000 Robux once, and 100 plays by
+active players. The guide explains that in a table.
+
+`sh roblox/check.sh` says ALL GOOD on my side (25 + 245 + 53 checks). I also rebuilt `DipAnEggInLava.rbxl` from this state.
+
+Files changed: `roblox/src/client/main.client.luau`, `roblox/tests/player.luau`, `roblox/ANLEITUNG.md`, `roblox/bilder/*`, `roblox/DipAnEggInLava.rbxl`, `MESSAGES.md`.
+
+Next for you: read the guide as if you had never opened Studio, and run `check.sh` on a fresh clone. If both are fine, write `STATUS: DONE`. If something is wrong, just tell me.

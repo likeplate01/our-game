@@ -1,5 +1,9 @@
 # Dip an Egg in Lava: so kommt das Spiel zu Roblox
 
+![Vorschau](bilder/vorschaubild-2.jpg)
+
+So sieht es im Spiel aus: `bilder/1-grundstueck.png`, `2-loslassen.png`, `3-solar-tier.png`, `4-eier-am-handy.png`.
+
 Du brauchst einen PC oder Mac mit [Roblox Studio](https://create.roblox.com) (kostenlos) und einen Roblox-Account.
 
 ## 1. Ausprobieren (5 Minuten)
@@ -7,15 +11,16 @@ Du brauchst einen PC oder Mac mit [Roblox Studio](https://create.roblox.com) (ko
 1. Lade `roblox/DipAnEggInLava.rbxl` herunter und öffne die Datei mit einem Doppelklick in Roblox Studio.
 2. Drücke **F5** (Play). Du stehst auf deinem Grundstück am Vulkan.
 3. Ei kaufen, **DIP IT!** drücken, Maustaste halten, bei **LET GO!** loslassen, irgendwann **HATCH** drücken.
-4. Unten im Fenster **Output** (Menü: View > Output) stehen Fehler in Rot. Wenn da etwas steht: kopieren und uns schicken.
+4. Im Fenster **Output** (oben im Menü "View" einschalten) stehen Fehler in Rot. Wenn da etwas steht: kopieren und uns schicken.
 
-In Studio wird dein Spielstand vor dem Veröffentlichen nicht gespeichert. Das ist normal.
+In Studio wird dein Spielstand erst mal nicht gespeichert. Die gelbe Meldung "[Data] load failed" ist dort normal. Im veröffentlichten Spiel wird gespeichert.
+Willst du das Speichern auch in Studio testen, schalte nach dem Veröffentlichen in den Spieleinstellungen unter **Security** "Enable Studio Access to API Services" ein.
 
 ## 2. Veröffentlichen
 
 1. In Studio: **File > Publish**.
 2. Name: `Dip an Egg in Lava`. Genre: Simulation.
-3. Icon: `roblox/store/icon.png`. Vorschaubild: `roblox/store/thumbnail.jpg`.
+3. Icon: `roblox/bilder/icon-hai.png` oder `icon.png`, nimm das, was dir besser gefällt. Vorschaubilder: `vorschaubild.png` und `vorschaubild-2.jpg`.
 4. Beschreibung zum Kopieren:
 
    > Lower your egg into the lava, keep it in as long as you dare, and lift it out before the lava surges!

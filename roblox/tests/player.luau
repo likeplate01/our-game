@@ -159,7 +159,7 @@ end
 local function parts(root, skip)
 	local out = {}
 	for _, p in root:GetDescendants() do
-		if p:IsA("BasePart") and p.Transparency < 1 and not (skip and p:FindFirstAncestorWhichIsA("ViewportFrame")) then
+		if p:IsA("BasePart") and p.Transparency < 1 and p.Name ~= "HumanoidRootPart" and not (skip and p:FindFirstAncestorWhichIsA("ViewportFrame")) then
 			local mesh = p:FindFirstChildOfClass("SpecialMesh")
 			table.insert(out, { s = { p.Size.X, p.Size.Y, p.Size.Z }, c = { p.CFrame:GetComponents() }, k = if mesh then "sphere" elseif p:IsA("WedgePart") then "wedge" else p.Shape.Name, col = { p.Color.R, p.Color.G, p.Color.B }, m = p.Material.Name, t = p.Transparency })
 		end
@@ -187,7 +187,7 @@ local function gui(i)
 	end
 	for _, k in i:GetChildren() do
 		if k:IsA("UICorner") then o.corner = k.CornerRadius.Offset
-		elseif k:IsA("UIStroke") then o.stroke = { if k.Transparency < 1 then k.Thickness else 0, k.Color.R, k.Color.G, k.Color.B, if k.ApplyStrokeMode.Name == "Border" then 1 else 0 }
+		elseif k:IsA("UIStroke") then o.stroke = { k.Thickness, k.Color.R, k.Color.G, k.Color.B, if k.ApplyStrokeMode.Name == "Border" then 1 else 0, 1 - k.Transparency }
 		elseif k:IsA("UIScale") then o.scale = k.Scale
 		elseif k:IsA("UIGradient") then o.gradient = true
 		elseif k:IsA("GuiObject") then

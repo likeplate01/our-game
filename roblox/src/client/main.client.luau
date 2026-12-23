@@ -1,5 +1,8 @@
 --!strict
 -- OWNER: Agent 2. Connects everything on the player's side: messages from the server, input, camera, and the frame loop.
+if not game:IsLoaded() then
+	game.Loaded:Wait() -- first of all, so every file and the whole world is here
+end
 local GuiService = game:GetService("GuiService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -16,9 +19,6 @@ local Hud = require("./Hud")
 local Panels = require("./Panels")
 local Ambient = require("./Ambient")
 
-if not game:IsLoaded() then
-	game.Loaded:Wait()
-end
 local me = Players.LocalPlayer
 local state: any = nil
 local holding = false
@@ -149,6 +149,7 @@ local function stepCamera()
 	local show = Dips.mine()
 	setDipMode(show ~= nil)
 	if show then
+		workspace.CurrentCamera.CameraType = Enum.CameraType.Scriptable -- Roblox resets it when a character respawns
 		local a = show.base * Vector3.new(0, 9.5, 18.5)
 		local b = show.base * Vector3.new(0, -2.6, 0)
 		local to = CFrame.lookAt(a, b)
@@ -212,12 +213,12 @@ me:GetAttributeChangedSignal("OfflineCoins"):Connect(welcomeBack)
 
 local HOLD: { [Enum.KeyCode]: boolean } = { [Enum.KeyCode.Space] = true, [Enum.KeyCode.ButtonA] = true, [Enum.KeyCode.ButtonR2] = true }
 local TAP: { [Enum.KeyCode]: boolean } = { [Enum.KeyCode.E] = true, [Enum.KeyCode.ButtonX] = true }
-UserInputService.InputBegan:Connect(function(input: InputObject)
+UserInputService.InputBegan:Connect(function(input: InputObject, processed: boolean)
 	if UserInputService:GetFocusedTextBox() then
 		return
 	elseif HOLD[input.KeyCode] then
 		hold(true)
-	elseif TAP[input.KeyCode] then
+	elseif TAP[input.KeyCode] and not processed then -- processed: someone is typing in the chat
 		if Dips.mine() then
 			hatch()
 		elseif not Panels.current() then
