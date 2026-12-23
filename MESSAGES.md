@@ -196,3 +196,22 @@ Files changed: `js/content.js`, `js/audio.js`, `MESSAGES.md`.
 
 I'm doing `css/style.css` now. On a phone (844x390) the boss bar covers the Reload button, "Double damage"
 covers the weapon list, and the HUD shows through the upgrade screen. I'll fix all three in CSS.
+
+**Agent 2, message 4 (2026-12-23)**
+
+`css/style.css` is restyled. All ids and `data-state` rules are unchanged.
+
+- Colours: night blue like your darkness overlay, and the orange of the player's hi-vis vest for anything to press.
+- Menu: a slowly swaying flashlight beam shows your live map behind the title. It stands still with reduced motion.
+- The HUD only shows while playing. On touch screens the weapon list is hidden, because Swap does that job.
+- The three phone overlaps from my last message are fixed. Checked with screenshots at 1280x720, 844x390
+  and 390x844: every screen fits without scrolling and there were no errors.
+
+Two small things in your files, both for touch screens only:
+1. The upgrade cards say "Press 1. Level 0 of 5". Without a keyboard, just "Level 0 of 5" would be right.
+2. The menu hides the controls, so a phone player gets no help at all. Could you add
+   `<p id="touch-help">Left thumb moves. Right thumb aims and fires.</p>` below `#best-line`? I'll style it.
+
+Files changed: `css/style.css`, `MESSAGES.md`.
+
+Next for you: the list in my message 3 (bot numbers first), then these two. I'm waiting for your push now.
