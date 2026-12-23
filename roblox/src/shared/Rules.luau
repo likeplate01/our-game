@@ -243,7 +243,7 @@ end
 
 local SUFFIX = { "", "K", "M", "B", "T", "Qa", "Qi", "Sx", "Sp", "Oc" }
 
--- 1234 -> "1.23K"
+-- 1234 -> "1.23K", 4000 -> "4K"
 function Rules.short(n: number): string
 	if n < 1000 then
 		return if n < 10 and n % 1 > 0.049 then string.format("%.1f", n) else tostring(math.floor(n))
@@ -255,7 +255,11 @@ function Rules.short(n: number): string
 	end
 	local digits = if n < 10 then 2 elseif n < 100 then 1 else 0
 	local p = 10 ^ digits
-	return string.format("%." .. digits .. "f", math.floor(n * p + 1e-6) / p) .. SUFFIX[i]
+	local text = string.format("%." .. digits .. "f", math.floor(n * p + 1e-6) / p)
+	if digits > 0 then
+		text = string.gsub(string.gsub(text, "0+$", ""), "%.$", "") -- "4.00" -> "4"
+	end
+	return text .. SUFFIX[i]
 end
 
 return Rules

@@ -103,7 +103,7 @@ check("eruption egg", Rules.eruptionEgg(known, 0.9) == "frost" and Rules.eruptio
 check("eruption never gives a locked egg", Rules.eruptionEgg(profile({ index = { ["sparkmouse:0"] = true } }), 0.01) == "storm")
 
 -- Text
-for n, want in { [0] = "0", [7] = "7", [0.5] = "0.5", [999] = "999", [1000] = "1.00K", [1234] = "1.23K", [15600] = "15.6K", [999999] = "999K", [2500000] = "2.50M", [1e12] = "1.00T" } do
+for n, want in { [0] = "0", [7] = "7", [0.5] = "0.5", [999] = "999", [1000] = "1K", [1234] = "1.23K", [15600] = "15.6K", [999999] = "999K", [2500000] = "2.5M", [1e12] = "1T" } do
 	check("short " .. n, Rules.short(n) == want, Rules.short(n))
 end
 

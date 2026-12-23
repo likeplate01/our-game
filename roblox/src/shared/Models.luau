@@ -15,8 +15,9 @@ Models.PIT = 42 -- radius of the lava pit
 Models.LAVA_Y = -5 -- height of the lava, the ground is at 0
 Models.HOOK_R = 29 -- the egg hangs this far from the middle
 Models.HOOK_Y = 17 -- height of the crane's tip
-Models.EGG_UP_Y = 7 -- height of the egg when it's safe
-Models.EGG_DOWN_Y = -4.6 -- height of the egg in the lava
+Models.EGG_UP_Y = 1.6 -- height of the egg when it's safe
+Models.EGG_OUT_Y = -2.7 -- the egg just doesn't touch the lava any more
+Models.EGG_DOWN_Y = -5.4 -- height of the egg in the lava
 Models.PLOTS = 8
 Models.PADS = 15
 Models.EDGE = 134 -- the invisible wall around the map
@@ -360,8 +361,8 @@ function Models.pet(petId: string, tier: number): Model
 	model.Name = pet.name
 	model:SetAttribute("Pet", petId)
 	model:SetAttribute("Tier", tier)
-	local root = part(model, { name = "Root", size = V(3, 1, 3), cf = CF(0, 0.5, 0), color = color, transparency = 1, shadow = false })
-	root.PivotOffset = CF(0, -0.5, 0) -- the pivot is at its feet, so PivotTo(pad) stands it on the pad
+	-- The invisible root lies flat between its feet, so PivotTo(spot) stands the creature on that spot
+	local root = part(model, { name = "Root", size = V(3, 0.2, 3), cf = CF(0, 0, 0), color = color, transparency = 1, shadow = false })
 	model.PrimaryPart = root
 
 	local head = bodies[look.body](model, color, accent)
@@ -524,7 +525,7 @@ local function buildVolcano(parent: Instance)
 	for _ = 1, 26 do -- darker crust drifting on it
 		local a, r = rng:NextNumber(0, 6.28), math.sqrt(rng:NextNumber()) * (Models.PIT - 5)
 		local s = rng:NextNumber(3, 8)
-		part(v, { name = "Crust", shape = "cylinder", size = V(0.3, s, s * rng:NextNumber(0.6, 1)), cf = CF(math.cos(a) * r, Models.LAVA_Y + 0.06, math.sin(a) * r) * ANG(0, a * 3, RAD(90)), color = hex("#8f1f0c"), material = Enum.Material.CrackedLava, shadow = false })
+		part(v, { name = "Crust", shape = "cylinder", size = V(0.3, s, s * rng:NextNumber(0.6, 1)), cf = CF(math.cos(a) * r, Models.LAVA_Y + 0.06, math.sin(a) * r) * ANG(0, a * 3, RAD(90)), color = hex("#5e2216"), material = Enum.Material.Basalt, shadow = false })
 	end
 	local glow = Instance.new("PointLight")
 	glow.Color = hex("#ff7a2e")
@@ -549,17 +550,19 @@ local function buildVolcano(parent: Instance)
 			collide = true,
 		})
 	end
-	-- Rocks, crystals and little torches between the plots
+	-- Rocks and torches between the plots. Not part of "Volcano", because the server measures that to place eggs.
+	local decor = Instance.new("Model")
+	decor.Name = "Decor"
 	for i = 1, Models.PLOTS do
 		local a = (i - 0.5) / Models.PLOTS * math.pi * 2
 		for k = 1, 5 do
 			local r = 74 + k * 10 + rng:NextNumber(-3, 3)
 			local s = rng:NextNumber(3, 5 + k)
-			part(v, { name = "Rock", size = V(s, s * rng:NextNumber(0.7, 1.5), s), cf = ANG(0, a + rng:NextNumber(-0.03, 0.03) * k / 2, 0) * CF(0, s * 0.3, -r) * ANG(rng:NextNumber(-0.4, 0.4), rng:NextNumber(0, 6), rng:NextNumber(-0.4, 0.4)), color = if k % 2 == 0 then ROCK else ROCK_LIGHT, material = Enum.Material.Basalt, collide = true })
+			part(decor, { name = "Rock", size = V(s, s * rng:NextNumber(0.7, 1.5), s), cf = ANG(0, a + rng:NextNumber(-0.03, 0.03) * k / 2, 0) * CF(0, s * 0.3, -r) * ANG(rng:NextNumber(-0.4, 0.4), rng:NextNumber(0, 6), rng:NextNumber(-0.4, 0.4)), color = if k % 2 == 0 then ROCK else ROCK_LIGHT, material = Enum.Material.Basalt, collide = true })
 		end
 		local torch = ANG(0, a, 0) * CF(0, 0, -66)
-		part(v, { name = "TorchPole", size = V(0.8, 7, 0.8), cf = torch * CF(0, 3.5, 0), color = WOOD, collide = true })
-		local flame = part(v, { name = "Torch", shape = "ball", size = V(1.8, 1.8, 1.8), cf = torch * CF(0, 7.6, 0), color = hex("#ffb03a"), material = Enum.Material.Neon, shadow = false })
+		part(decor, { name = "TorchPole", size = V(0.8, 7, 0.8), cf = torch * CF(0, 3.5, 0), color = WOOD, collide = true })
+		local flame = part(decor, { name = "Torch", shape = "ball", size = V(1.8, 1.8, 1.8), cf = torch * CF(0, 7.6, 0), color = hex("#ffb03a"), material = Enum.Material.Neon, shadow = false })
 		sparkle(flame, hex("#ff9a2e"), "rbxasset://textures/particles/fire_main.dds", 12, 4, 2)
 		local l = Instance.new("PointLight")
 		l.Color = hex("#ffb066")
@@ -568,6 +571,7 @@ local function buildVolcano(parent: Instance)
 		l.Parent = flame
 	end
 	v.Parent = parent
+	decor.Parent = parent
 end
 
 local function buildGround(parent: Instance)

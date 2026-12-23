@@ -151,7 +151,7 @@ Config.eruption = { every = 300, warning = 10, duration = 25, eggsPerPlayer = 3,
 -- One-time passes. Fair by design: nothing random is ever sold, no coins, no luck, no second chance after a boom.
 -- id = 0 means "not created yet", then the button stays hidden. Our human fills these in after publishing.
 Config.passes = {
-	{ key = "vip", name = "VIP", desc = "Golden crane, golden name and a sparkle trail. Looks only.", id = 0, robux = 79 },
+	{ key = "vip", name = "VIP", desc = "Golden crane, golden sign and a sparkle trail. Looks only.", id = 0, robux = 79 },
 	{ key = "autocollect", name = "Auto Collect", desc = "Coins go straight to you.", id = 0, robux = 99 },
 	{ key = "bigplot", name = "Huge Plot", desc = "+3 creatures on your plot.", id = 0, robux = 149 },
 	{ key = "double", name = "2x Coins", desc = "Your creatures earn double.", id = 0, robux = 199 },
