@@ -108,7 +108,7 @@ end
 local function coinPop(state: any)
 	local mine: { Hopper } = {}
 	for _, h in hoppers do
-		if h.plot == myPlot and h.income > 0 then
+		if h.plot == myPlot and h.income > 0 and h.model.Parent then
 			table.insert(mine, h)
 		end
 	end
